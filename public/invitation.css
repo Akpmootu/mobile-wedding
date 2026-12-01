@@ -1,16 +1,92 @@
 /* Public invitation stationery */
+/* Theme tokens: light is the Burgundy Ivory stationery; dark ("Burgundy Night")
+   only overrides these variables. Contrast for the dark set is in the spec. */
 .wedding-page {
   --bg: #faf6f0;
   --paper: #fffdf9;
   --panel: var(--paper);
+  --surface: #f6ede4;
+  --tint: #f0e5df;
   --line: #dfcfbc;
+  --line-soft: #eadfd5;
   --text: #322429;
   --muted: #705e60;
+  --muted-warm: #74675a;
+  --ornament: #93745b;
   --wine: #661f37;
+  --wine-hover: #4b1629;
+  --on-wine: #fff;
   --accent: var(--wine);
   --gold: #ae9166;
+  --hover-wash: #f3e8df;
+  --chip: #e0d3c4;
+  --chip-text: #66503e;
+  --heart-saved: #f4ded3;
+  --story-strong: #8b5440;
+  --story-mark: #f4e3d4;
+  --stage-1: #efe5df;
+  --stage-2: #f5e8e1;
+  --stage-3: #edf0e6;
+  --stage-4: #eee8df;
+  --ribbon-bg: var(--wine);
+  --ribbon-text: var(--paper);
+  --ribbon-mark: #e0c298;
+  --sheet-shadow: #eddfd3;
+  --shadow: #4c253514;
+  --orbit-1: #ead7d1;
+  --orbit-2: #e7d9c9;
+  --orbit-3: #f3e6dd;
+  --orbit-4: #d7beb6;
+  --orbit-ring: #fff8eead;
+  --backdrop: #5a473a77;
+  --feature-fade: #eee2d3;
+  --mockup-radius: 0;
+  --mockup-inset: 0;
+  --mockup-shadow: none;
   --lift: cubic-bezier(.22, 1, .36, 1);
   color: var(--text);
+}
+[data-theme="dark"] .wedding-page {
+  color-scheme: dark;
+  --bg: #1a1214;
+  --paper: #241a1d;
+  --surface: #2d2023;
+  --tint: #2a1e21;
+  --line: #3d2d31;
+  --line-soft: #33262a;
+  --text: #f5ece6;
+  --muted: #bfafa9;
+  --muted-warm: #bfafa9;
+  --ornament: #c9a57a;
+  --wine: #e3a3b1;
+  --wine-hover: #ecbac5;
+  --on-wine: #2b1b1e;
+  --gold: #c9a57a;
+  --hover-wash: #33252a;
+  --chip: #3d2d31;
+  --chip-text: #f5ece6;
+  --heart-saved: #3e2229;
+  --story-strong: #f5ece6;
+  --story-mark: #5c1f2c;
+  --stage-1: #2a1e21;
+  --stage-2: #2d2023;
+  --stage-3: #272123;
+  --stage-4: #2b2022;
+  --ribbon-bg: #5c1f2c;
+  --ribbon-text: #f5ece6;
+  --ribbon-mark: #c9a57a;
+  --sheet-shadow: #120b0d;
+  --shadow: #00000059;
+  --orbit-1: #3b252b;
+  --orbit-2: #2d2023;
+  --orbit-3: #241a1d;
+  --orbit-4: #3d2a2e;
+  --orbit-ring: #c9a57a40;
+  --backdrop: #0b0708cc;
+  --feature-fade: transparent;
+  --mockup-radius: 16px;
+  --mockup-inset: 14px;
+  --mockup-shadow: 0 0 0 1px #3d2d31, 0 18px 36px #00000073;
 }
 .wedding-header {background: var(--bg); border-color: var(--line)}
 .wedding-brand {color: var(--wine)}
@@ -23,7 +99,7 @@
   border: 1px solid var(--gold); border-radius: 50%; transform: rotate(32deg);
 }
 .wedding-brand {position: relative; padding-left: 43px}
-.wedding-page .header-cta, .wedding-page .text-link {color: var(--wine); border-color: #ad8490}
+.wedding-page .header-cta, .wedding-page .text-link {color: var(--wine); border-color: var(--gold)}
 .wedding-page .eyebrow, .wedding-page .hero-copy #tagline,
 .wedding-page .hero-copy h1 em, .price-promo, .serif-em, .little-heart,
 .story-signoff, .step-number, .wedding-page .section-heading .eyebrow {color: var(--wine)}
@@ -31,21 +107,21 @@
 .hero-copy .eyebrow::before {content: ""; width: 42px; border-top: 1px solid var(--gold)}
 .wedding-page .button.primary, .wedding-page .button.champagne,
 .wedding-page .pill.active, .wedding-page .nav-item.active {
-  color: #fff; background: var(--wine); border-color: var(--wine);
+  color: var(--on-wine); background: var(--wine); border-color: var(--wine);
 }
-.wedding-page .button.primary:hover, .wedding-page .button.champagne:hover {background: #4b1629}
+.wedding-page .button.primary:hover, .wedding-page .button.champagne:hover {background: var(--wine-hover); border-color: var(--wine-hover)}
 .wedding-page :focus-visible {outline: 3px solid var(--wine); outline-offset: 4px}
-.wedding-page .love-ribbon {background: var(--wine); color: var(--paper); border-color: var(--wine)}
-.love-ribbon i {color: #e0c298}
+.wedding-page .love-ribbon {background: var(--ribbon-bg); color: var(--ribbon-text); border-color: var(--ribbon-bg)}
+.wedding-page .love-ribbon i {color: var(--ribbon-mark)}
 .wedding-page .features-sheet {
-  border-color: var(--line); background: var(--paper); box-shadow: 6px 6px 0 #eddfd3;
+  border-color: var(--line); background: var(--paper); box-shadow: 6px 6px 0 var(--sheet-shadow);
 }
 .features-sheet .sheet-label, .wedding-page .order-script, .story-heading h2 em,
 .wedding-page .package-price .price-promo {color: var(--wine)}
 .wedding-page .package-price .price-promo {font: 500 clamp(48px, 6vw, 76px)/1.12 var(--serif)}
 .wedding-page .price-original {color: var(--muted)}
-.wedding-page .contact-section {background: #f1e5e2; border-color: var(--line)}
-.wedding-page .detail-preview {background: #eee2df}
+.wedding-page .contact-section {background: var(--tint); border-color: var(--line)}
+.wedding-page .detail-preview {background: var(--tint)}
 .wedding-page .detail-copy {background: var(--paper)}
 .wedding-page .site-footer {background: var(--bg); color: var(--text)}
 .wedding-page .footer-views, .wedding-page .footer-note {color: var(--muted)}
@@ -55,11 +131,11 @@
 }
 .wedding-page .hero-orbit {
   inset: 1% 2% 4%; transform: none; border-radius: 50% 50% 4px 4px;
-  background: radial-gradient(ellipse at 68% 28%, #ead7d1, transparent 60%),
-    linear-gradient(145deg, #e7d9c9, #f3e6dd 55%, #d7beb6);
+  background: radial-gradient(ellipse at 68% 28%, var(--orbit-1), transparent 60%),
+    linear-gradient(145deg, var(--orbit-2), var(--orbit-3) 55%, var(--orbit-4));
 }
 .wedding-page .hero-orbit::after {
-  inset: 9px; border-radius: inherit; border: 1px solid #fff8eead;
+  inset: 9px; border-radius: inherit; border: 1px solid var(--orbit-ring);
 }
 .wedding-page .hero-art .phone.back-phone {position: absolute; width: 36%; left: 11%; top: 15%; transform: perspective(800px) rotateY(15deg) rotate(-9deg)}
 .wedding-page .front-phone {
@@ -71,7 +147,7 @@
 .wedding-page .front-phone::before, .wedding-page .front-phone::after {display: none}
 .wedding-page .hero-phone-caption {
   color: var(--wine); background: var(--paper); border-color: var(--line); font-family: var(--serif);
-  font-size: clamp(14px, 1.3vw, 18px); font-weight: 600; box-shadow: 0 2px 8px #4c253510;
+  font-size: clamp(14px, 1.3vw, 18px); font-weight: 600; box-shadow: 0 2px 8px var(--shadow);
 }
 .wedding-page .back-phone .hero-phone-caption {top: auto; bottom: calc(100% + 9px)}
 /* Straight, operable devices share the same shell at every screen size. */
@@ -109,9 +185,9 @@
 }
 .wedding-page .card-stage .cover-button {display: block; padding: 26px 14px 20px}
 .wedding-page .gallery-card .phone {margin-inline: auto}
-.wedding-page .card-stage {background: #efe5df}
-.wedding-page .featured {background: #f0e4dc; border-color: var(--line)}
-.wedding-page .feature-visual {position: relative; padding: 0; overflow: hidden; transform: none}
+.wedding-page .card-stage {background: var(--stage-1)}
+.wedding-page .featured {background: var(--surface); border-color: var(--line)}
+.wedding-page .feature-visual {position: relative; padding: 0; overflow: hidden; transform: none; border-radius: var(--mockup-radius); margin: var(--mockup-inset); box-shadow: var(--mockup-shadow)}
 .wedding-page .handheld-mockup {display: block; width: 100%; height: 100%; position: absolute; inset: 0; background: #c9c7c5}
 .wedding-page .feature-label {background: var(--paper); color: var(--wine); padding: 4px 10px; bottom: 6%; width: fit-content; margin: auto}
 .wedding-page .detail-phone {width: min(282px, 62vw, 29vh); margin: 0}
@@ -142,3 +218,129 @@
   }
   .wedding-page .hero-phone:hover, .wedding-page .gallery-card:hover .card-stage {translate: none}
 }
+
+/* Theme bridge: surfaces and text that styles.css and enhancements.css still
+   colour with fixed hex values now read the theme tokens. */
+.wedding-page .wedding-header, .wedding-page dialog, .wedding-page .site-footer {background: var(--bg)}
+.wedding-page .wedding-brand small, .wedding-page .package-price>span, .wedding-page .package-price small,
+.wedding-page .package-note, .wedding-page .order-steps p, .wedding-page .story-copy p,
+.wedding-page .gallery-intro>p, .wedding-page .feature-description, .wedding-page .result-count,
+.wedding-page .contact-section>div>p:not(.eyebrow), .wedding-page .detail-copy>p:not(.eyebrow),
+.wedding-page .preview-status,
+.wedding-page .story-heading>p:not(.eyebrow), .wedding-page .card-caption p, .wedding-page .no-cover,
+.wedding-page .nav-item, .wedding-page .pill, .wedding-page .search-box input::placeholder {color: var(--muted-warm)}
+.wedding-page .detail-copy .privacy-note {color: var(--muted-warm) !important}
+.wedding-page .sheet-label, .wedding-page .feature-list li>span,
+.wedding-page .feature-list small, .wedding-page .order-script, .wedding-page .step-ending,
+.wedding-page .story-flower, .wedding-page .gallery-intro>span, .wedding-page .feature-note,
+.wedding-page .feature-category, .wedding-page .search-box>span,
+.wedding-page .card-number, .wedding-page .detail-meta dt, .wedding-page .art-caption {color: var(--ornament)}
+.wedding-page .hero-copy #tagline, .wedding-page .section-heading .eyebrow, .wedding-page .feature-label {color: var(--wine)}
+.wedding-page .hero-footnote strong {color: var(--text)}
+.wedding-page .story-copy strong {color: var(--story-strong); background: linear-gradient(transparent 75%, var(--story-mark) 0)}
+/* Currency words that are empty in one language take no space. */
+.wedding-page [data-i18n^="price."]:empty {display: none}
+.wedding-page .button {color: var(--text); border-color: var(--gold)}
+.wedding-page .button:hover, .wedding-page .header-cta:hover, .wedding-page .nav-item:hover,
+.wedding-page .mobile-menu nav a:hover {background: var(--hover-wash)}
+.wedding-page .features-sheet {background: var(--paper); border-color: var(--line)}
+.wedding-page .feature-list li, .wedding-page .detail-meta>div {border-color: var(--line-soft)}
+.wedding-page .order-steps li {border-color: var(--line)}
+.wedding-page .order-section {background: var(--surface); border-color: var(--line-soft)}
+.wedding-page .nav-item, .wedding-page .pill, .wedding-page .search-box {border-color: var(--line)}
+.wedding-page .nav-count {background: var(--chip); color: var(--chip-text)}
+.wedding-page .search-box {background: var(--paper)}
+.wedding-page .search-box input {color: var(--text)}
+.wedding-page .gallery-card:nth-child(4n+2) .card-stage {background: var(--stage-2)}
+.wedding-page .gallery-card:nth-child(4n+3) .card-stage {background: var(--stage-3)}
+.wedding-page .gallery-card:nth-child(4n+4) .card-stage {background: var(--stage-4)}
+.wedding-page .card-stage {border-color: var(--line-soft)}
+.wedding-page .heart {background: var(--paper); color: var(--ornament); border-color: var(--line)}
+.wedding-page .heart.saved {background: var(--heart-saved); color: var(--wine)}
+.wedding-page .feature-visual:after {background: linear-gradient(0deg, var(--feature-fade), transparent 36%)}
+.wedding-page .qr-card {border-color: var(--line); box-shadow: 6px 7px 0 var(--sheet-shadow)}
+.wedding-page dialog {border-color: var(--line); box-shadow: 0 30px 100px var(--shadow)}
+.wedding-page dialog::backdrop {background: var(--backdrop)}
+.wedding-page .dialog-close {background: var(--paper); border-color: var(--line); color: var(--wine)}
+.wedding-page .toast, .wedding-page .skip-link {background: var(--wine); color: var(--on-wine)}
+.wedding-page .floating-contact {background: var(--paper); color: var(--wine); border-color: var(--gold); box-shadow: 0 8px 25px var(--shadow)}
+.wedding-page .mobile-menu summary {border-color: var(--line)}
+.wedding-page .mobile-menu nav {background: var(--bg); border-color: var(--line)}
+@media (hover:hover) and (pointer:fine) {
+  .wedding-page .gallery-card:hover .card-stage {box-shadow: 0 12px 24px var(--shadow)}
+  .wedding-page .floating-contact:hover {box-shadow: 0 12px 30px var(--shadow)}
+}
+
+/* Language and theme controls */
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.wedding-page .wedding-header {justify-content: flex-start}
+.wedding-page .desktop-nav {margin-inline: auto}
+.site-prefs {display: flex; align-items: center; gap: 8px; flex-shrink: 0}
+.lang-switch {
+  display: inline-flex; padding: 2px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--paper);
+}
+.lang-switch button {
+  min-width: 44px; min-height: 44px; padding: 0 9px; border-radius: 999px;
+  color: var(--muted); font: 600 12px/1 var(--sans); letter-spacing: .12em;
+  transition: background-color 150ms ease-in-out, color 150ms ease-in-out;
+}
+.lang-switch button[aria-pressed="true"] {background: var(--wine); color: var(--on-wine)}
+.lang-switch button:not([aria-pressed="true"]):hover {color: var(--wine)}
+.theme-toggle {
+  display: inline-grid; place-items: center; width: 50px; height: 50px;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--wine);
+  transition: background-color 150ms ease-in-out;
+}
+.theme-toggle:hover {background: var(--hover-wash)}
+/* Icon swap (transitions.dev): the moon offers dark, the sun offers light. */
+.theme-icon {
+  grid-area: 1 / 1; display: grid; place-items: center;
+  transition: opacity 250ms ease-in-out, filter 250ms ease-in-out, transform 250ms ease-in-out;
+}
+[data-theme="dark"] .theme-icon[data-icon="moon"],
+:root:not([data-theme="dark"]) .theme-icon[data-icon="sun"] {opacity: 0; filter: blur(2px); transform: scale(.25)}
+.wedding-page .lang-switch button:focus-visible, .wedding-page .theme-toggle:focus-visible {outline-offset: 3px}
+.menu-prefs-label {display: none}
+@media (max-width: 1100px) {
+  .wedding-page .wedding-header {gap: 14px}
+}
+@media (max-width: 760px) {
+  .wedding-page .header-prefs {display: none}
+  .wedding-page .mobile-menu {margin-left: auto}
+  .wedding-page .mobile-menu summary {min-height: 44px}
+  .wedding-page .mobile-menu-panel {
+    position: absolute; top: 55px; right: 0; width: 236px; padding: 12px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 25px var(--shadow);
+  }
+  .wedding-page .mobile-menu .mobile-menu-panel nav {
+    position: static; width: auto; padding: 0; border: 0; background: none; box-shadow: none;
+  }
+  .menu-prefs-label {
+    display: block; margin: 8px 6px; padding: 12px 9px 0; border-top: 1px solid var(--line-soft);
+    font-size: 11px; letter-spacing: .08em; color: var(--muted);
+  }
+  .menu-prefs {justify-content: space-between; padding: 0 6px 2px}
+}
+
+/* Theme change: colours cross-fade for 250ms; nothing moves or blurs. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-switching .wedding-page, html.theme-switching .wedding-page *,
+  html.theme-switching .wedding-page *::before, html.theme-switching .wedding-page *::after {
+    transition: background-color 250ms ease-in-out, color 250ms ease-in-out,
+      border-color 250ms ease-in-out, outline-color 250ms ease-in-out,
+      box-shadow 250ms ease-in-out, fill 250ms ease-in-out, stroke 250ms ease-in-out,
+      opacity 250ms ease-in-out, filter 250ms ease-in-out, transform 250ms ease-in-out !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon, .lang-switch button, .theme-toggle {transition: none}
+}
+
+/* Translated feature labels sit in a span; only the number span is positioned. */
+.wedding-page .feature-list li>span[data-i18n] {position: static; font: inherit; color: inherit}
+.wedding-page .footer-views span[data-i18n] {font-weight: inherit; color: inherit}
