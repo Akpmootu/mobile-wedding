@@ -1,0 +1,138 @@
+/* Public invitation stationery */
+.wedding-page {
+  --bg: #faf6f0;
+  --paper: #fffdf9;
+  --panel: var(--paper);
+  --line: #dfcfbc;
+  --text: #322429;
+  --muted: #705e60;
+  --wine: #661f37;
+  --accent: var(--wine);
+  --gold: #ae9166;
+  --lift: cubic-bezier(.22, 1, .36, 1);
+  color: var(--text);
+}
+.wedding-header {background: var(--bg); border-color: var(--line)}
+.wedding-brand {color: var(--wine)}
+.wedding-brand::before {
+  content: ""; position: absolute; width: 20px; height: 28px; left: 0;
+  border: 1px solid var(--gold); border-radius: 50%; transform: rotate(-32deg);
+}
+.wedding-brand::after {
+  content: ""; position: absolute; width: 20px; height: 28px; left: 9px;
+  border: 1px solid var(--gold); border-radius: 50%; transform: rotate(32deg);
+}
+.wedding-brand {position: relative; padding-left: 43px}
+.wedding-page .header-cta, .wedding-page .text-link {color: var(--wine); border-color: #ad8490}
+.wedding-page .eyebrow, .wedding-page .hero-copy #tagline,
+.wedding-page .hero-copy h1 em, .price-promo, .serif-em, .little-heart,
+.story-signoff, .step-number, .wedding-page .section-heading .eyebrow {color: var(--wine)}
+.wedding-page .hero-copy .eyebrow {display: flex; gap: 13px; align-items: center; letter-spacing: .18em}
+.hero-copy .eyebrow::before {content: ""; width: 42px; border-top: 1px solid var(--gold)}
+.wedding-page .button.primary, .wedding-page .button.champagne,
+.wedding-page .pill.active, .wedding-page .nav-item.active {
+  color: #fff; background: var(--wine); border-color: var(--wine);
+}
+.wedding-page .button.primary:hover, .wedding-page .button.champagne:hover {background: #4b1629}
+.wedding-page :focus-visible {outline: 3px solid var(--wine); outline-offset: 4px}
+.wedding-page .love-ribbon {background: var(--wine); color: var(--paper); border-color: var(--wine)}
+.love-ribbon i {color: #e0c298}
+.wedding-page .features-sheet {
+  border-color: var(--line); background: var(--paper); box-shadow: 6px 6px 0 #eddfd3;
+}
+.features-sheet .sheet-label, .wedding-page .order-script, .story-heading h2 em,
+.wedding-page .package-price .price-promo {color: var(--wine)}
+.wedding-page .package-price .price-promo {font: 500 clamp(48px, 6vw, 76px)/1.12 var(--serif)}
+.wedding-page .price-original {color: var(--muted)}
+.wedding-page .contact-section {background: #f1e5e2; border-color: var(--line)}
+.wedding-page .detail-preview {background: #eee2df}
+.wedding-page .detail-copy {background: var(--paper)}
+.wedding-page .site-footer {background: var(--bg); color: var(--text)}
+.wedding-page .footer-views, .wedding-page .footer-note {color: var(--muted)}
+.wedding-page .hero-art {
+  height: auto; width: min(100%, 490px); aspect-ratio: .91;
+  justify-self: center; isolation: isolate;
+}
+.wedding-page .hero-orbit {
+  inset: 1% 2% 4%; transform: none; border-radius: 50% 50% 4px 4px;
+  background: radial-gradient(ellipse at 68% 28%, #ead7d1, transparent 60%),
+    linear-gradient(145deg, #e7d9c9, #f3e6dd 55%, #d7beb6);
+}
+.wedding-page .hero-orbit::after {
+  inset: 9px; border-radius: inherit; border: 1px solid #fff8eead;
+}
+.wedding-page .hero-art .back-phone {position: absolute; width: 36%; left: 11%; top: 15%; transform: perspective(800px) rotateY(15deg) rotate(-9deg)}
+.wedding-page .front-phone {
+  width: 34%; left: 52%; right: auto; top: 6%;
+  border: 0; padding: 0; background: transparent; box-shadow: none; max-height: none;
+  transform: rotate(5deg);
+}
+.wedding-page .portrait-mockup {width: 100%; height: auto; display: block; filter: drop-shadow(3px 13px 9px #36172538)}
+.wedding-page .front-phone::before, .wedding-page .front-phone::after {display: none}
+.wedding-page .hero-phone-caption {
+  color: var(--wine); background: var(--paper); border-color: var(--line); font-family: var(--serif);
+  font-size: clamp(14px, 1.3vw, 18px); font-weight: 600; box-shadow: 0 2px 8px #4c253510;
+}
+.wedding-page .back-phone .hero-phone-caption {top: auto; bottom: calc(100% + 9px)}
+/* Straight, operable devices share the same shell at every screen size. */
+.wedding-page .phone:not(.front-phone) {
+  display: block; position: relative; isolation: isolate; overflow: visible;
+  padding: 5px; border: 1px solid #472536; border-radius: 15% / 7.3%;
+  max-height: none;
+  background: linear-gradient(105deg, #461f2b, #bb8a92 4%, #502332 10%, #8b515d 65%, #40202c 93%, #d1a3a9);
+  box-shadow: inset 1px 0 1px #e4c3be, inset -1px -1px 1px #2d1320, 0 10px 18px -7px #3a182954;
+}
+.wedding-page .phone:not(.front-phone)::before, .wedding-page .phone:not(.front-phone)::after {
+  content: ""; position: absolute; left: -3px; top: 24%; width: 2px; height: 7%;
+  background: linear-gradient(90deg,#4a2331,#bb8a92); border-radius: 2px;
+  box-shadow: 0 2.4em 0 #73414e;
+}
+.wedding-page .phone:not(.front-phone)::after {left: auto; right: -3px; top: 29%; height: 11%; box-shadow: none}
+.wedding-page .phone:not(.front-phone) .phone-screen {
+  display: block; position: relative; height: auto; width: 100%; aspect-ratio: 1320 / 2868;
+  border: 2px solid #140e12; border-radius: 13% / 6.2%; overflow: hidden; background: #efe4df;
+}
+.wedding-page .phone-screen .island {
+  display: block; top: 2.1%; left: 50%; width: 28%; height: 3.6%; border: 0;
+  border-radius: 999px; background: radial-gradient(circle at 85% 50%, #26304a 0 3%, transparent 6%), #100d10;
+  box-shadow: none; pointer-events: none;
+}
+.wedding-page .phone-screen::after {
+  content: ""; position: absolute; width: 34%; height: .65%; bottom: 1.35%; left: 33%;
+  border-radius: 6px; background: #fff; box-shadow: 0 0 2px #0008; pointer-events: none;
+}
+.wedding-page .card-stage .cover-button {display: block; padding: 26px 14px 20px}
+.wedding-page .gallery-card .phone {margin-inline: auto}
+.wedding-page .card-stage {background: #efe5df}
+.wedding-page .featured {background: #f0e4dc; border-color: var(--line)}
+.wedding-page .feature-visual {position: relative; padding: 0; overflow: hidden; transform: none}
+.wedding-page .handheld-mockup {display: block; width: 100%; height: 100%; position: absolute; inset: 0; background: #c9c7c5}
+.wedding-page .feature-label {background: var(--paper); color: var(--wine); padding: 4px 10px; bottom: 6%; width: fit-content; margin: auto}
+.wedding-page .detail-phone {width: min(282px, 62vw, 29vh); margin: 0}
+.wedding-page .detail-phone iframe {border-radius: 0; transform-origin: top left; max-width: none}
+.wedding-page #detail-poster {position: absolute; inset: 0}
+.wedding-page [hidden] {display: none !important}
+@media (max-width: 760px) {
+  .wedding-page .hero-art {width: min(100%, 390px); margin-top: 10px}
+  .wedding-page .back-phone {width: 36%; top: 15%; left: 10%}
+  .wedding-page .front-phone {width: 34%; top: 6%; left: 52%}
+  .wedding-page .card-stage .cover-button {padding: 22px 8px 15px}
+  .wedding-page .featured {grid-template-columns: 1fr}
+  .wedding-page .feature-copy {padding: 25px}
+  .wedding-page .feature-description {max-width: 100%}
+  .wedding-page .feature-visual {min-height: 0; aspect-ratio: 1.5}
+  .wedding-page .feature-label {left: auto; right: 10px; font-size: 15px}
+  .wedding-page .detail-phone {width: min(224px, 61vw)}
+}
+@media (hover:hover) and (pointer:fine) {
+  .wedding-page .hero-phone, .wedding-page .gallery-card .card-stage {transition: translate 250ms var(--lift)}
+  .wedding-page .hero-phone:hover, .wedding-page .gallery-card:hover .card-stage {translate: 0 -4px}
+  .wedding-page .cover-button:hover .phone {transform: none}
+  .wedding-page .front-phone:hover {box-shadow: none}
+}
+@media (prefers-reduced-motion: reduce) {
+  .wedding-page .hero-phone, .wedding-page .gallery-card .card-stage, .wedding-page .gallery-phone {
+    transition: none; animation: none; translate: none;
+  }
+  .wedding-page .hero-phone:hover, .wedding-page .gallery-card:hover .card-stage {translate: none}
+}

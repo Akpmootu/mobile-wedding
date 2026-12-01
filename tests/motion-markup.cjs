@@ -16,5 +16,5 @@ test('enhancements load after base styles and app; LINE uses saved-settings hook
  assert.ok(html.indexOf('/enhancements.css')>html.indexOf('/styles.css'));
  assert.match(html,/<script defer src="\/app.js"><\/script><script defer src="\/motion.js"><\/script><script defer src="\/music.js"><\/script>/);
  assert.match(html,/<a[^>]*class="floating-contact"[^>]*data-contact[^>]*href="https:\/\/line.me\/ti\/p\/R8xclmk6fX"/);
- assert.ok(html.includes('พรีเซ็ตหน้าจอ 6.9 นิ้ว • 1320×2868px • จำลองสัดส่วน'));
+ assert.match(html,/<img id="detail-poster"[^>]*hidden><iframe id="preview-frame" src="about:blank"/);
 });
