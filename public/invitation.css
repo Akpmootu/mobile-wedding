@@ -61,7 +61,7 @@
 .wedding-page .hero-orbit::after {
   inset: 9px; border-radius: inherit; border: 1px solid #fff8eead;
 }
-.wedding-page .hero-art .back-phone {position: absolute; width: 36%; left: 11%; top: 15%; transform: perspective(800px) rotateY(15deg) rotate(-9deg)}
+.wedding-page .hero-art .phone.back-phone {position: absolute; width: 36%; left: 11%; top: 15%; transform: perspective(800px) rotateY(15deg) rotate(-9deg)}
 .wedding-page .front-phone {
   width: 34%; left: 52%; right: auto; top: 6%;
   border: 0; padding: 0; background: transparent; box-shadow: none; max-height: none;
@@ -96,6 +96,12 @@
   display: block; top: 2.1%; left: 50%; width: 28%; height: 3.6%; border: 0;
   border-radius: 999px; background: radial-gradient(circle at 85% 50%, #26304a 0 3%, transparent 6%), #100d10;
   box-shadow: none; pointer-events: none;
+}
+.wedding-page .phone-screen::before {
+  content: "9:41"; position: absolute; z-index: 2; pointer-events: none;
+  inset: 1.5% 10% auto; color: white; font: 600 8px/1.5 Arial, sans-serif;
+  text-align: left; text-shadow: 0 1px 2px #33202b;
+  background: linear-gradient(90deg, #fff 75%, #fffa 75%) right center / 9px 4px no-repeat;
 }
 .wedding-page .phone-screen::after {
   content: ""; position: absolute; width: 34%; height: .65%; bottom: 1.35%; left: 33%;
