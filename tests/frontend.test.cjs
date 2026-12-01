@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {DEFAULT_SETTINGS}=require('../lib/domain.js');
 const app=path.join(__dirname,'../public/app.js');
 function bootGallery(settings){
  const vm=require('node:vm'),html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8'),elements=new Map();let ready;
@@ -15,7 +16,7 @@ function bootGallery(settings){
 }
 test('saved public settings resolve without HTML interpretation and update every contact CTA',async()=>{
  const settings={brand:'<b>Saved brand</b>',tagline:'<img src=x> Saved tagline',contact_url:'https://example.com/contact'};
- const {publicSettings}=require(app);assert.equal(typeof publicSettings,'function');assert.deepEqual(publicSettings(settings,'https://studio.test'),settings);
+ const {publicSettings}=require(app);assert.equal(typeof publicSettings,'function');assert.deepEqual(publicSettings(settings,'https://studio.test'),{...DEFAULT_SETTINGS,...settings});
  const ui=bootGallery(settings);await ui.flush();
  for(const el of ui.brands)assert.equal(el.textContent,settings.brand);
  for(const el of ui.taglines)assert.equal(el.textContent,settings.tagline);
@@ -24,7 +25,7 @@ test('saved public settings resolve without HTML interpretation and update every
 });
 test('public settings distinguish absent defaults from explicit blank and unsafe contact values',async()=>{
  const {publicSettings}=require(app);const defaults={brand:'MOBILE WEDDING INVITATION',tagline:'ลิงก์เดียวจบ ครบเรื่องการ์ดแต่งงาน',contact_url:'https://line.me/ti/p/R8xclmk6fX'};
- assert.deepEqual(publicSettings({}),defaults);
+ assert.deepEqual(publicSettings({}),{...DEFAULT_SETTINGS,...defaults});
  const fallback=bootGallery({});await fallback.flush();assert.equal(fallback.element('#tagline').textContent,defaults.tagline);for(const {el}of fallback.contacts)assert.equal(el.href,defaults.contact_url);
  for(const contact_url of ['', 'javascript:alert(1)', 'data:text/html,unsafe']){
   assert.equal(publicSettings({contact_url}).contact_url,'');const ui=bootGallery({brand:'',tagline:'',contact_url});await ui.flush();
