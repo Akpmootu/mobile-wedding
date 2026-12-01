@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://mobile-wedding-th.vercel.app/sitemap.xml
