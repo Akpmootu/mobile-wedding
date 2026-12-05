@@ -1,0 +1,165 @@
+/* Public-page motion (spec 2026-12-05-public-motion-spec.md).
+   Tokens follow transitions.dev. Everything that moves sits inside
+   @media (prefers-reduced-motion: no-preference); outside it only static
+   states and decorations remain, so content never waits for JS or animation. */
+:root {
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out: cubic-bezier(.22,1,.36,1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(.34,1.36,.64,1);
+  --distance-micro: 4px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --scale-large: .96;
+  --scale-medium: .97;
+  --scale-small: .98;
+  --scale-tiny: .99;
+  --blur-small: 2px;
+}
+
+/* ---------- Static states (no motion) ---------- */
+.mw-scroll-sentinel {position: absolute; top: 0; left: 0; width: 1px; height: 8px; pointer-events: none}
+
+/* 2. Header: a translucent, blurred layer and soft shadow appear once the page scrolls. */
+.wedding-page .wedding-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--bg); box-shadow: 0 6px 18px var(--shadow); opacity: 0;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, transparent)) {
+  .wedding-page .wedding-header::before {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
+  }
+}
+.wedding-page .wedding-header.is-stuck {background: transparent}
+.wedding-page .wedding-header.is-stuck::before {opacity: 1}
+
+/* 4. Section titles carry a short drawn underline; step numbers sit in a ring. */
+.wedding-page .section-title {position: relative}
+.wedding-page .section-title::after {
+  content: ""; position: absolute; left: 0; bottom: -6px; width: 48px; height: 2px;
+  border-radius: 2px; background: var(--gold); transform-origin: 0 50%; pointer-events: none;
+}
+.wedding-page .contact-section .section-title::after {left: calc(50% - 24px); transform-origin: 50% 50%}
+.wedding-page .step-number {isolation: isolate}
+@media (min-width: 761px) {.wedding-page .step-number {position: relative}}
+.wedding-page .step-number::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%;
+  width: 1.55em; height: 1.55em; margin: -.775em 0 0 -.775em;
+  border: 1px solid var(--gold); border-radius: 50%; background: var(--paper); pointer-events: none;
+}
+
+/* 6. Gallery: the cover zooms inside its screen; a light sheen sits off-screen until hover. */
+.wedding-page .gallery-card .phone-screen {overflow: hidden}
+.mw-sheen {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; translate: -130% 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .3) 50%, transparent 65%);
+}
+
+/* 9. Gallery tabs: a single pill shows the active tab (positioned by motion.js). */
+.wedding-page .gallery-tabs.mw-tabs {position: relative}
+.mw-tab-pill {position: absolute; inset: 0; z-index: 0; background: var(--wine); pointer-events: none; clip-path: inset(0 100% 100% 0)}
+.wedding-page .mw-tabs .nav-item {position: relative; z-index: 1}
+.wedding-page .mw-tabs .nav-item.active, .wedding-page .mw-tabs .nav-item.active:hover {background: transparent}
+
+/* 8. Floating contact: a ring used by the two pulses. */
+.wedding-page .floating-contact::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  border: 2px solid var(--gold); opacity: 0;
+}
+
+/* 3. Hero headline lines are only wrapped while their mask animation runs (no overflow, so no baseline change). */
+.mw-line {display: inline-block}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 2. Header */
+  .wedding-page .wedding-header::before {transition: opacity var(--duration-fast) var(--ease-smooth-out)}
+
+  /* 3b. Hero phones float ±6px, out of phase; the hover lift composes on top. */
+  .mw-float .wedding-page .hero-phone {
+    translate: 0 calc(var(--mw-float-y) + var(--mw-lift));
+    animation: mw-float 3.5s var(--ease-in-out) infinite alternate;
+    transition: box-shadow var(--duration-fast) var(--ease-smooth-out), --mw-lift var(--duration-fast) var(--ease-smooth-out), scale var(--duration-quick) var(--ease-smooth-out);
+  }
+  .mw-float .wedding-page .front-phone {animation-delay: -3.5s}
+  .mw-float .wedding-page .hero-art.mw-paused .hero-phone {animation-play-state: paused}
+
+  /* 5. Press feedback and one hover-lift system. */
+  .wedding-page .button {transition: background-color .18s, color .18s, scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page .lang-switch button {transition: background-color var(--duration-quick) var(--ease-in-out), color var(--duration-quick) var(--ease-in-out), scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page :is(.text-link, .pill, .nav-item, .header-cta, .heart, .text-button, .dialog-close, .theme-toggle, .mobile-menu summary) {transition: scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page .hero-phone {transition: box-shadow var(--duration-fast) var(--ease-smooth-out), translate var(--duration-fast) var(--ease-smooth-out), scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page .gallery-card .card-stage {transition: translate var(--duration-fast) var(--ease-smooth-out), box-shadow var(--duration-fast) var(--ease-smooth-out), scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page .floating-contact {transition: translate var(--duration-fast) var(--ease-smooth-out), box-shadow var(--duration-fast) var(--ease-smooth-out), scale var(--duration-quick) var(--ease-smooth-out)}
+  .wedding-page :is(.button, .text-link, .pill, .nav-item, .header-cta, .heart, .text-button, .dialog-close, .theme-toggle, .lang-switch button, .mobile-menu summary, .hero-phone, .floating-contact):active,
+  .wedding-page .gallery-card .card-stage:active {scale: var(--scale-small)}
+  @media (hover: hover) and (pointer: fine) {
+    .mw-float .wedding-page .hero-phone:hover {--mw-lift: -4px}
+
+    /* 6. Cover zoom + one sheen pass per hover. */
+    .wedding-page .gallery-card .phone-screen img {transition: scale var(--duration-very-slow) var(--ease-smooth-out)}
+    .wedding-page .gallery-card .cover-button:hover .phone-screen img {scale: 1.04}
+    .wedding-page .gallery-card .cover-button:hover .mw-sheen {animation: mw-sheen 700ms var(--ease-smooth-out) 1 both}
+  }
+  .wedding-page .gallery-card .cover-button:focus-visible .phone-screen img {scale: 1.04; transition: scale var(--duration-very-slow) var(--ease-smooth-out)}
+
+  /* 4. Underline draws when its title is revealed; step rings pop in with their step. */
+  .wedding-page .section-title::after {transition: transform var(--duration-very-slow) var(--ease-smooth-out) var(--duration-fast)}
+  .mw-motion .wedding-page .section-title:not(.mw-in)::after {transform: scaleX(0)}
+  .mw-motion .wedding-page .order-steps li.mw-in .step-number::before {animation: mw-pop-in var(--duration-very-slow) var(--ease-bounce) var(--duration-fast) backwards}
+
+  /* 7. Detail dialog: scale .96 → 1 with a fading backdrop; closes with a short fade. */
+  .wedding-page #detail-dialog {
+    transition: opacity var(--duration-quick) var(--ease-smooth-out), scale var(--duration-quick) var(--ease-smooth-out),
+      overlay var(--duration-quick) var(--ease-smooth-out) allow-discrete, display var(--duration-quick) var(--ease-smooth-out) allow-discrete;
+  }
+  .wedding-page #detail-dialog[open] {transition-duration: var(--duration-fast)}
+  .wedding-page #detail-dialog:not([open]) {opacity: 0; scale: var(--scale-tiny)}
+  @starting-style {.wedding-page #detail-dialog[open] {opacity: 0; scale: var(--scale-large)}}
+  .wedding-page #detail-dialog::backdrop {
+    transition: opacity var(--duration-quick) var(--ease-smooth-out),
+      overlay var(--duration-quick) var(--ease-smooth-out) allow-discrete, display var(--duration-quick) var(--ease-smooth-out) allow-discrete;
+  }
+  .wedding-page #detail-dialog[open]::backdrop {transition-duration: var(--duration-fast)}
+  .wedding-page #detail-dialog:not([open])::backdrop {opacity: 0}
+  @starting-style {.wedding-page #detail-dialog[open]::backdrop {opacity: 0}}
+  .wedding-page #detail-dialog .detail-phone {transition: translate var(--duration-slow) var(--ease-smooth-out) var(--duration-micro), opacity var(--duration-slow) var(--ease-smooth-out) var(--duration-micro)}
+  @starting-style {.wedding-page #detail-dialog[open] .detail-phone {translate: 0 var(--distance-medium); opacity: 0}}
+
+  /* 8. Floating contact pops in after load, pulses twice, then rests. */
+  .wedding-page .floating-contact {animation: mw-pop-in var(--duration-very-slow) var(--ease-bounce) 1.2s backwards}
+  .wedding-page .floating-contact::after {animation: mw-ring 1.4s var(--ease-out) 1.8s 2}
+
+  /* 9. Tabs pill travel. */
+  .mw-tab-pill {transition: clip-path var(--duration-fast) var(--ease-smooth-out)}
+
+  /* 2. Scroll progress line (scroll-driven, only where supported). */
+  @supports (animation-timeline: scroll()) {
+    .wedding-page .wedding-header::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 1; pointer-events: none;
+      background: var(--wine); transform-origin: 0 50%; transform: scaleX(0);
+      animation: mw-progress var(--ease-linear) both; animation-timeline: scroll(root block);
+    }
+  }
+  /* 3c. Ornaments drift with the scroll (view-driven, only where supported). */
+  @supports (animation-timeline: view()) {
+    .wedding-page .hero-orbit {animation: mw-drift var(--ease-linear) both; animation-timeline: view(); animation-range: exit 0% exit 100%}
+    .wedding-page .story-flower {animation: mw-sway var(--ease-linear) both; animation-timeline: view(); animation-range: cover 0% cover 100%}
+  }
+}
+
+@keyframes mw-float {from {--mw-float-y: -6px} to {--mw-float-y: 6px}}
+@keyframes mw-pop-in {from {opacity: 0; scale: .6} to {opacity: 1; scale: 1}}
+@keyframes mw-ring {from {opacity: .55; scale: 1} to {opacity: 0; scale: 1.35}}
+@keyframes mw-sheen {from {translate: -130% 0} to {translate: 130% 0}}
+@keyframes mw-progress {to {transform: scaleX(1)}}
+@keyframes mw-drift {to {translate: 0 48px}}
+@keyframes mw-sway {from {translate: 0 14px; rotate: -4deg} to {translate: 0 -14px; rotate: 4deg}}
