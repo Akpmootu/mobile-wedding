@@ -17,7 +17,7 @@
 
 ## หลังบ้านและข้อมูล
 
-- Google Sign-in: อนุญาตเฉพาะบัญชี `akaporn1234@gmail.com` ที่ Google ยืนยันอีเมลแล้ว
+- Google Sign-in: อนุญาตเฉพาะบัญชี `ak••••••••@gmail.com` ที่ Google ยืนยันอีเมลแล้ว
 - ไม่มีระบบสมัครสมาชิกทั่วไปหรือรหัสผ่านสำรองในเวอร์ชัน Cloud
 - ใช้ Google Sheets แบบ private ผ่าน server-side service account เท่านั้น
 - บันทึกข้อมูลแบบ append-only Events พร้อม actor และ timestamp; ภาพที่อัปโหลดบีบอัดและจัดเก็บเป็น chunks ใน Media tab
