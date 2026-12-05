@@ -19,6 +19,7 @@ test('page is Thai, not indexed, self-contained and links back to the shop',()=>
 test('owner privacy: no full phone numbers, no house number, no e-mail',()=>{
  const page=html()+fs.readFileSync(path.join(ROOT,'app.js'),'utf8');
  assert.doesNotMatch(page,/\b0\d{8,9}\b|\b0\d{2}-\d{3}-\d{4}\b/,'full phone number');
+ assert.doesNotMatch(page,/\b0\d{1,2}-\d{3}-x{4}\b/i,'partial phone number (real prefix)');
  assert.doesNotMatch(page,/60\/1/,'house number');
  assert.doesNotMatch(page,/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/i,'e-mail address');
  assert.doesNotMatch(page,/href="tel:/);
