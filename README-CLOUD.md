@@ -4,14 +4,14 @@
 
 Node.js CommonJS serverless handler อยู่ที่ `api/index.js`; ไม่มี SQLite หรือการเขียนไฟล์ถาวรใน production. `public/` เป็น static output ของ Vercel. ยัง **ไม่ได้เชื่อม Google จริงหรือ deploy จริง** จนกว่าจะใส่ credentials และตรวจสอบ production; tests ใช้ local HTTP และ provider doubles ที่ระบุชัดเจน ไม่ใช่ผลตรวจสอบ Google จริง.
 
-บัญชีผู้ดูแลอนุญาตเฉพาะ **akaporn1234@gmail.com** เท่านั้น (exact comparison, ต้อง `email_verified === true`). ไม่มี registration, password หรือ OAuth token ที่เชื่อจาก client โดยไม่ตรวจสอบ. ID token ตรวจ signature, issuer, audience และ expiry ผ่าน `google-auth-library`; nonce ตรวจเพิ่มบน server.
+บัญชีผู้ดูแลอนุญาตเฉพาะ **ak••••••••@gmail.com** เท่านั้น (exact comparison, ต้อง `email_verified === true`). ไม่มี registration, password หรือ OAuth token ที่เชื่อจาก client โดยไม่ตรวจสอบ. ID token ตรวจ signature, issuer, audience และ expiry ผ่าน `google-auth-library`; nonce ตรวจเพิ่มบน server.
 
 ## ตั้งค่า Google Cloud / Vercel
 
 1. ใน Google Cloud project เปิด **Google Sheets API**. ตั้ง OAuth consent screen/Google Auth Platform และสร้าง OAuth client ประเภท **Web application**.
-2. ใส่ **Authorized JavaScript origins** เป็น origin จริง เช่น `https://your-project.vercel.app` และ custom domain ที่ใช้; localhost ต้องตรง port ที่ใช้งาน เช่น `http://localhost:8765`. origin ไม่มี path และไม่มี trailing slash. ถ้า consent screen อยู่ Testing ให้เพิ่ม `akaporn1234@gmail.com` เป็น test user. GIS callback แบบ JavaScript นี้ไม่ต้องใช้ redirect-based login.
+2. ใส่ **Authorized JavaScript origins** เป็น origin จริง เช่น `https://your-project.vercel.app` และ custom domain ที่ใช้; localhost ต้องตรง port ที่ใช้งาน เช่น `http://localhost:8765`. origin ไม่มี path และไม่มี trailing slash. ถ้า consent screen อยู่ Testing ให้เพิ่ม `ak••••••••@gmail.com` เป็น test user. GIS callback แบบ JavaScript นี้ไม่ต้องใช้ redirect-based login.
 3. ตั้ง `GOOGLE_CLIENT_ID` เป็น Web OAuth client ID. ห้ามใช้ service-account client ID แทน.
-4. สร้าง service account และ key JSON (เก็บส่วนตัว). ให้เจ้าของ spreadsheet บัญชี `akaporn1234@gmail.com` แชร์ **spreadsheet เดิม** ให้ service account `client_email` เป็น **Editor**. ไม่ต้อง Publish to web, ไม่ต้องแชร์ Anyone with link. Server ไม่สร้าง spreadsheet ใหม่.
+4. สร้าง service account และ key JSON (เก็บส่วนตัว). ให้เจ้าของ spreadsheet บัญชี `ak••••••••@gmail.com` แชร์ **spreadsheet เดิม** ให้ service account `client_email` เป็น **Editor**. ไม่ต้อง Publish to web, ไม่ต้องแชร์ Anyone with link. Server ไม่สร้าง spreadsheet ใหม่.
 5. ตั้ง `GOOGLE_SHEET_ID` เป็น ID ของ spreadsheet นั้นเท่านั้น. ตั้ง `GOOGLE_SERVICE_ACCOUNT_JSON` เป็น JSON เต็มใน server environment. ใน `.env` ใช้ JSON บรรทัดเดียวครอบด้วย single quotes เพื่อคง `\n` ใน private key. บน Vercel วาง JSON ตรง ๆ ใน environment value ไม่ใส่ shell quotes.
 6. ตั้ง `SESSION_SECRET` เป็น random secret อย่างน้อย 32 ตัวอักษร เช่น `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. ตั้ง `APP_ORIGIN` เป็น production HTTPS origin ที่ตรงกับหน้า admin. ห้ามใช้ wildcard หรือ trailing slash. เมื่อไม่กำหนด APP_ORIGIN จะยอมรับเฉพาะ Host `.vercel.app` ที่ตรง `VERCEL_URL` หรือ `VERCEL_PROJECT_PRODUCTION_URL`; custom domain ต้องกำหนด APP_ORIGIN.
 7. เพิ่ม environment ทั้งหมดใน Vercel project (Production/Preview ตามต้องการ) แล้ว deploy ใหม่. `GOOGLE_SERVICE_ACCOUNT_JSON` และ `SESSION_SECRET` เป็น server secrets ห้ามใส่ public build variables, source code หรือ frontend. Vercel เลือก framework **Other**, root เป็น repository, Node 24, output directory `public`; `vercel.json` กำหนด API rewrite และ clean URLs.
@@ -36,7 +36,7 @@ node --env-file=.env scripts/init-sheet.js --confirm
 - `cardid`: UUID ของ card หรือ stable `seed-1` … `seed-8`; settings ใช้ค่าว่าง; media ใช้ image UUID.
 - `action`: `create`, `patch`, `delete`, `settings`, `media`.
 - `payload`: JSON object; patch เก็บเฉพาะ field ที่ส่ง ไม่ overwrite ทั้ง card; settings เฉพาะ brand/tagline/contact_url; media เก็บ type/size ไม่เก็บ base64.
-- `actor`: server-verified `akaporn1234@gmail.com`; bootstrap ใช้บัญชีผู้ดูแลเดียวกันเป็น provenance ของ local operation.
+- `actor`: server-verified `ak••••••••@gmail.com`; bootstrap ใช้บัญชีผู้ดูแลเดียวกันเป็น provenance ของ local operation.
 - `timestamp`: ISO UTC; `before`: JSON snapshot เดิม หรือ `null` เมื่อ create/media.
 - จำกัดแต่ละ cell ไม่เกิน 40,000 characters. เขียนด้วย Sheets `values.append`, `valueInputOption=RAW`, ทีละแถว atomic; ไม่มี whole-sheet replacement. Reducer ใช้ลำดับแถว, duplicate event IDs ไม่ fold ซ้ำ, delete เป็น tombstone. Default settings ไม่อ่าน secrets จาก env.
 
