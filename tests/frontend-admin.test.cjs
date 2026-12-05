@@ -1,51 +1,68 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const admin=path.join(__dirname,'../public/admin.js');
-test('Google authentication requires a verified allowlisted session, not just an ok response',async()=>{
- const {authenticateGoogle}=require(admin);assert.equal(typeof authenticateGoogle,'function');
- const calls=[];const request=async(url,options)=>{calls.push([url,options]);return url==='/api/session'?{authenticated:true,csrf:'verified-token',email:'akaporn1234@gmail.com'}:{ok:true};};
- assert.equal((await authenticateGoogle('signed-token',request)).csrf,'verified-token');
- assert.deepEqual(calls,[['/api/auth/google',{method:'POST',body:{credential:'signed-token'}}],['/api/session',undefined]]);
- for(const session of [{authenticated:false},{authenticated:true,csrf:'x',email:'other@gmail.com'},{authenticated:true,email:'akaporn1234@gmail.com'}])await assert.rejects(authenticateGoogle('token',async url=>url==='/api/session'?session:{ok:true}));
- await assert.rejects(authenticateGoogle('',request));
+test('LINE session must be a verified provider session with CSRF, not just an ok response',()=>{
+ const {verifiedSession}=require(admin);
+ assert.equal(verifiedSession({authenticated:true,provider:'line',name:'Admin',csrf:'token'}),true);
+ for(const session of [null,{authenticated:false},{authenticated:true,provider:'google',csrf:'x'},{authenticated:true,provider:'line'},{authenticated:true,provider:'line',csrf:''}])assert.equal(verifiedSession(session),false);
 });
-function bootAdmin(responses,{googleBlocked=false,responseHeaders={}}={}){
- const vm=require('node:vm');const elements=new Map();const calls=[];let ready,googleOptions,rendered=false;
+test('login errors in the URL fragment become Thai messages; only well-formed LINE IDs are shown',()=>{
+ const {loginError}=require(admin);const id='U'+'0123456789abcdef'.repeat(2);
+ assert.equal(loginError(''),null);assert.equal(loginError('#other=1'),null);
+ const denied=loginError('#login_error=denied&line_id='+id);assert.match(denied.message,/ไม่ได้รับสิทธิ์/);assert.equal(denied.lineId,id);
+ assert.equal(loginError('#login_error=denied&line_id=<img src=x>').lineId,'');
+ for(const [code,pattern] of [['cancelled',/ยกเลิก/],['state',/หมดอายุ|ไม่ถูกต้อง/],['failed',/ไม่สำเร็จ/],['not_configured',/ยังไม่ได้ตั้งค่า/],['weird',/ไม่สำเร็จ/]])assert.match(loginError('#login_error='+code).message,pattern);
+});
+function bootAdmin(responses,{hash='',responseHeaders={}}={}){
+ const vm=require('node:vm');const elements=new Map();const calls=[];const replaced=[];let ready;
  const element=selector=>{if(!elements.has(selector))elements.set(selector,{hidden:false,value:'',textContent:'',innerHTML:'',dataset:{},elements:new Proxy({},{get:(target,key)=>target[key]??=( {value:'',checked:false,addEventListener(){},focus(){}} )}),classList:{toggle(){}},addEventListener(){},appendChild(){},setAttribute(){},focus(){},showModal(){},close(){},reset(){}});return elements.get(selector);};
- const context={console,URL,location:{origin:'https://studio.test'},setTimeout,clearTimeout,document:{querySelector:element,querySelectorAll:()=>[],addEventListener:(name,fn)=>{ready=fn;},createElement:()=>({remove(){}}),head:{appendChild:script=>{queueMicrotask(()=>googleBlocked?script.onerror():script.onload());}}},google:{accounts:{id:{initialize:options=>{googleOptions=options;},renderButton:()=>{rendered=true;},disableAutoSelect(){}}}},fetch:async(url,options)=>{calls.push([url,options]);const value=responses[url];if(value instanceof Error)throw value;const data=await (typeof value==='function'?value(options):value);return {ok:!data?.status||data.status<400,status:data?.status||200,headers:{get:name=>responseHeaders[url]?.[name]||null},json:async()=>data||{}};}};
+ const context={console,URL,URLSearchParams,location:{origin:'https://studio.test',pathname:'/admin.html',hash},history:{replaceState:(...args)=>replaced.push(args)},setTimeout,clearTimeout,document:{querySelector:element,querySelectorAll:()=>[],addEventListener:(name,fn)=>{ready=fn;}},fetch:async(url,options)=>{calls.push([url,options]);const value=responses[url];if(value instanceof Error)throw value;const data=await (typeof value==='function'?value(options):value);return {ok:!data?.status||data.status<400,status:data?.status||200,headers:{get:name=>responseHeaders[url]?.[name]||null},json:async()=>data||{}};}};
  vm.runInNewContext(fs.readFileSync(admin,'utf8'),context);ready();
- return {elements,element,calls,get googleOptions(){return googleOptions;},get rendered(){return rendered;},flush:async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));}};
+ return {elements,element,calls,replaced,flush:async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));}};
 }
-test('unconfigured Google login is blocked clearly without a password fallback',async()=>{
- const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:false},'/api/health':{sheets:{configured:false,connected:false}}});await ui.flush();
- assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.rendered,false);assert.match(ui.element('#login-feedback').textContent,/ยังไม่ได้ตั้งค่า/);assert.match(ui.element('#sheets-status').textContent,/ยังไม่ได้ตั้งค่า/);
+test('unconfigured LINE login is blocked clearly without a password fallback',async()=>{
+ const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:false,provider:'line',loginUrl:null},'/api/health':{sheets:{configured:false,connected:false}}});await ui.flush();
+ assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.element('#line-login').hidden,true);assert.match(ui.element('#login-feedback').textContent,/ยังไม่ได้ตั้งค่า LINE/);assert.match(ui.element('#sheets-status').textContent,/ยังไม่ได้ตั้งค่า/);
  const html=fs.readFileSync(path.join(__dirname,'../public/admin.html'),'utf8');assert.doesNotMatch(html,/type="password"|id="login-form"/);assert.doesNotMatch(fs.readFileSync(admin,'utf8'),/['"]\/api\/login['"]/);
 });
-test('configured Google button carries nonce and verifies session after server login',async()=>{
- let authenticated=false;const ui=bootAdmin({'/api/session':()=>authenticated?{authenticated:true,csrf:'csrf-secret',email:'akaporn1234@gmail.com'}:{authenticated:false},'/api/auth/config':{configured:true,clientId:'client.apps.googleusercontent.com',nonce:'nonce'},'/api/auth/google':()=>{authenticated=true;return {ok:true};},'/api/admin/cards':[], '/api/settings':{brand:'MOBILE WEDDING INVITATION'},'/api/health':{sheets:{configured:true,connected:true}}});await ui.flush();
- assert.equal(ui.rendered,true);assert.equal(ui.googleOptions.nonce,'nonce');assert.equal(ui.googleOptions.client_id,'client.apps.googleusercontent.com');await ui.googleOptions.callback({credential:'signed-id'});await ui.flush();
- assert.equal(ui.element('#admin-workspace').hidden,false);const post=ui.calls.find(([url])=>url==='/api/auth/google')[1];assert.equal(post.credentials,'same-origin');assert.deepEqual(JSON.parse(post.body),{credential:'signed-id'});
+test('admin page offers LINE as the only sign-in method',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../public/admin.html'),'utf8'),js=fs.readFileSync(admin,'utf8');
+ assert.match(html,/id="line-login"/);assert.match(html,/เข้าสู่ระบบด้วย LINE/);assert.match(html,/name="robots" content="noindex,nofollow"/);
+ for(const source of [html,js])assert.doesNotMatch(source,/accounts\.google\.com\/gsi|google-signin|auth\/google|akaporn1234@gmail\.com/);
 });
-test('session expiry restores Google login and failed Google verification stays locked',async()=>{
- const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'old',email:'akaporn1234@gmail.com'},'/api/admin/cards':{status:401,error:'Session expired'},'/api/auth/config':{configured:true,clientId:'client',nonce:'fresh'},'/api/auth/google':{status:401,error:'Email is not allowed'},'/api/health':{}});await ui.flush();assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.rendered,true);await ui.googleOptions.callback({credential:'wrong-account'});assert.equal(ui.element('#admin-workspace').hidden,true);assert.match(ui.element('#login-feedback').textContent,/Email is not allowed/);
+test('configured LINE button points at the server login route and a valid session opens the workspace',async()=>{
+ const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:true,provider:'line',loginUrl:'/api/auth/line',adminsConfigured:true},'/api/health':{sheets:{configured:true,connected:true}}});await ui.flush();
+ assert.equal(ui.element('#line-login').hidden,false);assert.equal(ui.element('#line-login').href,'/api/auth/line');assert.equal(ui.element('#admin-workspace').hidden,true);
+ const ok=bootAdmin({'/api/session':{authenticated:true,provider:'line',name:'คุณแอดมิน',csrf:'csrf-secret'},'/api/admin/cards':[], '/api/settings':{brand:'MOBILE WEDDING INVITATION'},'/api/health':{sheets:{configured:true,connected:true}}});await ok.flush();
+ assert.equal(ok.element('#admin-workspace').hidden,false);assert.equal(ok.element('#login-panel').hidden,true);assert.match(ok.element('#signed-in-email').textContent,/LINE.*คุณแอดมิน/);
 });
-test('logout uses CSRF and refreshes Google challenge before another sign-in',async()=>{
- let authenticated=false,challenge=0;const ui=bootAdmin({'/api/session':()=>authenticated?{authenticated:true,csrf:'session-csrf',email:'akaporn1234@gmail.com'}:{authenticated:false},'/api/auth/config':()=>({configured:true,clientId:'client',nonce:'challenge-'+(++challenge)}),'/api/auth/google':()=>{authenticated=true;return {ok:true};},'/api/logout':()=>{authenticated=false;return {ok:true};},'/api/admin/cards':[], '/api/settings':{},'/api/health':{}});await ui.flush();await ui.googleOptions.callback({credential:'id-token'});await ui.element('#logout').onclick({currentTarget:ui.element('#logout')});await ui.flush();
- const logout=ui.calls.find(([url])=>url==='/api/logout')[1];assert.equal(logout.headers['X-CSRF-Token'],'session-csrf');assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.googleOptions.nonce,'challenge-2');
+test('a denied LINE login shows the message and own LINE ID, then cleans the URL',async()=>{
+ const id='U'+'f'.repeat(32);const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:true,provider:'line',loginUrl:'/api/auth/line',adminsConfigured:false},'/api/health':{}},{hash:'#login_error=denied&line_id='+id});await ui.flush();
+ assert.match(ui.element('#login-feedback').textContent,/ไม่ได้รับสิทธิ์/);assert.equal(ui.element('#line-user-id').textContent,id);assert.equal(ui.element('#line-user-id-row').hidden,false);assert.equal(ui.element('#admin-workspace').hidden,true);
+ assert.deepEqual(ui.replaced,[[null,'','/admin.html']]);
+});
+test('session expiry returns to the LINE login panel',async()=>{
+ const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'old',provider:'line',name:'A'},'/api/admin/cards':{status:401,error:'Session expired'},'/api/auth/config':{configured:true,provider:'line',loginUrl:'/api/auth/line'},'/api/health':{}});await ui.flush();
+ assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.element('#login-panel').hidden,false);assert.equal(ui.element('#line-login').hidden,false);
+});
+test('logout uses CSRF and shows the LINE login again',async()=>{
+ let authenticated=true;const ui=bootAdmin({'/api/session':()=>authenticated?{authenticated:true,csrf:'session-csrf',provider:'line',name:'A'}:{authenticated:false},'/api/auth/config':{configured:true,provider:'line',loginUrl:'/api/auth/line'},'/api/logout':()=>{authenticated=false;return {ok:true};},'/api/admin/cards':[], '/api/settings':{},'/api/health':{}});await ui.flush();
+ assert.equal(ui.element('#admin-workspace').hidden,false);await ui.element('#logout').onclick({currentTarget:ui.element('#logout')});await ui.flush();
+ const logout=ui.calls.find(([url])=>url==='/api/logout')[1];assert.equal(logout.headers['X-CSRF-Token'],'session-csrf');assert.equal(ui.element('#admin-workspace').hidden,true);assert.equal(ui.element('#line-login').hidden,false);
 });
 test('flat health config does not claim real connectivity without a probe',async()=>{
  for(const configured of [false,true]){const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:false},'/api/health':{ok:true,sheetsConfigured:configured,source:configured?'google-sheets':'seed'}});await ui.flush();assert.match(ui.element('#sheets-status').textContent,configured?/ตั้งค่าแล้ว.*ยังไม่ยืนยัน/:/ยังไม่ได้ตั้งค่า/);assert.doesNotMatch(ui.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);}
 });
 test('verified Sheets card read updates status, survives late config-only health, and clears on read failure',async()=>{
- let releaseHealth;const responses={'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/admin/cards':[], '/api/settings':{},'/api/health':()=>new Promise(resolve=>{releaseHealth=resolve;})};
+ let releaseHealth;const responses={'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/admin/cards':[], '/api/settings':{},'/api/health':()=>new Promise(resolve=>{releaseHealth=resolve;})};
  const ui=bootAdmin(responses,{responseHeaders:{'/api/admin/cards':{'x-data-source':'google-sheets'}}});await ui.flush();
  assert.match(ui.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);
  releaseHealth({sheetsConfigured:true});await ui.flush();assert.match(ui.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);
  responses['/api/admin/cards']=new Error('Datastore unavailable');responses['/api/health']={sheetsConfigured:true};await ui.element('#refresh-cards').onclick();await ui.flush();
  assert.doesNotMatch(ui.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);
- for(const body of [[],{}]){const unverified=bootAdmin({'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/admin/cards':body,'/api/settings':{},'/api/health':{sheetsConfigured:true}});await unverified.flush();assert.doesNotMatch(unverified.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);}
+ for(const body of [[],{}]){const unverified=bootAdmin({'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/admin/cards':body,'/api/settings':{},'/api/health':{sheetsConfigured:true}});await unverified.flush();assert.doesNotMatch(unverified.element('#sheets-status').textContent,/เชื่อมต่อแล้ว/);}
 });
 test('stale card success cannot replace a newer failed read or restore verified status',async()=>{
- let releaseOld;const responses={'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/admin/cards':()=>new Promise(resolve=>{releaseOld=resolve;}),'/api/settings':{},'/api/health':{sheetsConfigured:true}};
+ let releaseOld;const responses={'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/admin/cards':()=>new Promise(resolve=>{releaseOld=resolve;}),'/api/settings':{},'/api/health':{sheetsConfigured:true}};
  const ui=bootAdmin(responses,{responseHeaders:{'/api/admin/cards':{'x-data-source':'google-sheets'}}});await ui.flush();
  responses['/api/admin/cards']=new Error('Latest read failed');await ui.element('#refresh-cards').onclick();await ui.flush();
  const latestStatus=ui.element('#sheets-status').textContent;const latestCards=ui.element('#admin-list').innerHTML;
@@ -54,7 +71,7 @@ test('stale card success cannot replace a newer failed read or restore verified 
  assert.equal(ui.element('#sheets-status').textContent,latestStatus);assert.equal(ui.element('#admin-list').innerHTML,latestCards);
 });
 test('stale card failure cannot overwrite a newer verified read',async()=>{
- let rejectOld;const responses={'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/admin/cards':()=>new Promise((resolve,reject)=>{rejectOld=reject;}),'/api/settings':{},'/api/health':{sheetsConfigured:true}};
+ let rejectOld;const responses={'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/admin/cards':()=>new Promise((resolve,reject)=>{rejectOld=reject;}),'/api/settings':{},'/api/health':{sheetsConfigured:true}};
  const ui=bootAdmin(responses,{responseHeaders:{'/api/admin/cards':{'x-data-source':'google-sheets'}}});await ui.flush();
  responses['/api/admin/cards']=[{id:'new',title:'Latest card'}];await ui.element('#refresh-cards').onclick();await ui.flush();
  const latestStatus=ui.element('#sheets-status').textContent;const latestCards=ui.element('#admin-list').innerHTML;
@@ -63,22 +80,22 @@ test('stale card failure cannot overwrite a newer verified read',async()=>{
  assert.equal(ui.element('#sheets-status').textContent,latestStatus);assert.equal(ui.element('#admin-list').innerHTML,latestCards);
 });
 test('delayed health rejection cannot overwrite a newer verified card read',async()=>{
- let rejectHealth;const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/admin/cards':[{id:'new',title:'Latest card'}],'/api/settings':{},'/api/health':()=>new Promise((resolve,reject)=>{rejectHealth=reject;})},{responseHeaders:{'/api/admin/cards':{'x-data-source':'google-sheets'}}});await ui.flush();
+ let rejectHealth;const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/admin/cards':[{id:'new',title:'Latest card'}],'/api/settings':{},'/api/health':()=>new Promise((resolve,reject)=>{rejectHealth=reject;})},{responseHeaders:{'/api/admin/cards':{'x-data-source':'google-sheets'}}});await ui.flush();
  const latestStatus=ui.element('#sheets-status').textContent;assert.match(latestStatus,/เชื่อมต่อแล้ว/);
  rejectHealth(new Error('Delayed probe failure'));await ui.flush();
  assert.equal(ui.element('#sheets-status').textContent,latestStatus);assert.match(ui.element('#admin-list').innerHTML,/Latest card/);
 });
-test('Google script failure and configured-but-disconnected Sheets are not success',async()=>{
- const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:true,clientId:'client',nonce:'nonce'},'/api/health':{sheets:{configured:true,connected:false}}},{googleBlocked:true});await ui.flush();assert.equal(ui.rendered,false);assert.match(ui.element('#login-feedback').textContent,/Google.*(โหลด|บล็อก)/);assert.match(ui.element('#sheets-status').textContent,/เชื่อมต่อไม่ได้/);
+test('configured-but-disconnected Sheets is not success',async()=>{
+ const ui=bootAdmin({'/api/session':{authenticated:false},'/api/auth/config':{configured:true,provider:'line',loginUrl:'/api/auth/line'},'/api/health':{sheets:{configured:true,connected:false}}});await ui.flush();assert.match(ui.element('#sheets-status').textContent,/เชื่อมต่อไม่ได้/);
 });
 test('new card editor starts in Modern and submits a backend-valid category',async()=>{
- let saved;const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/health':{},'/api/admin/cards':()=>saved?[{id:'new',...saved}]:[],'/api/settings':{},'/api/cards':options=>{saved=JSON.parse(options.body);require('../lib/validation').validateCard(saved);return {id:'new'};}});await ui.flush();
+ let saved;const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/health':{},'/api/admin/cards':()=>saved?[{id:'new',...saved}]:[],'/api/settings':{},'/api/cards':options=>{saved=JSON.parse(options.body);require('../lib/validation').validateCard(saved);return {id:'new'};}});await ui.flush();
  ui.element('#add-card').onclick();const form=ui.element('#card-form');assert.equal(form.elements.category.value,'Modern');
  form.elements.title.value='New card';form.elements.url.value='https://example.com/invite';await form.onsubmit({preventDefault(){}});
  assert.equal(saved.category,'Modern');assert.equal(ui.element('#global-feedback').textContent,'บันทึกการ์ดแล้ว');
 });
 test('blank cover is normalized before create and readback, toggle sends only one mutable field',async()=>{
- let cards=[];const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',email:'akaporn1234@gmail.com'},'/api/health':{},'/api/admin/cards':()=>cards.map(c=>({...c})), '/api/settings':{},'/api/cards':options=>{const payload=JSON.parse(options.body);cards=[{id:'one',...payload,cover:payload.cover||'/assets/card-1.jpg'}];return {id:'one'};},'/api/cards/one':options=>{Object.assign(cards[0],JSON.parse(options.body));return {ok:true};}});await ui.flush();
+ let cards=[];const ui=bootAdmin({'/api/session':{authenticated:true,csrf:'token',provider:'line',name:'Admin'},'/api/health':{},'/api/admin/cards':()=>cards.map(c=>({...c})), '/api/settings':{},'/api/cards':options=>{const payload=JSON.parse(options.body);cards=[{id:'one',...payload,cover:payload.cover||'/assets/card-1.jpg'}];return {id:'one'};},'/api/cards/one':options=>{Object.assign(cards[0],JSON.parse(options.body));return {ok:true};}});await ui.flush();
  const form=ui.element('#card-form');form.elements.title.value='Test';form.elements.url.value='https://example.com';form.elements.sort_order.value='0';form.elements.published.checked=true;await form.onsubmit({preventDefault(){}});
  assert.equal(JSON.parse(ui.calls.find(([url])=>url==='/api/cards')[1].body).cover,'/assets/card-1.jpg');assert.equal(ui.element('#global-feedback').textContent,'บันทึกการ์ดแล้ว');
  const toggle={dataset:{toggle:'published',id:'one'}};await ui.element('#admin-list').onclick({target:{closest:selector=>selector==='[data-toggle]'?toggle:null}});assert.deepEqual(JSON.parse(ui.calls.find(([url])=>url==='/api/cards/one')[1].body),{published:false});
