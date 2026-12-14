@@ -17,7 +17,7 @@
 
 ## หลังบ้านและข้อมูล
 
-- Google Sign-in: อนุญาตเฉพาะบัญชี `akaporn1234@gmail.com` ที่ Google ยืนยันอีเมลแล้ว
+- LINE Login: หลังบ้านเข้าได้ด้วย LINE เท่านั้น เฉพาะบัญชีที่อยู่ใน `LINE_ADMIN_USER_IDS`
 - ไม่มีระบบสมัครสมาชิกทั่วไปหรือรหัสผ่านสำรองในเวอร์ชัน Cloud
 - ใช้ Google Sheets แบบ private ผ่าน server-side service account เท่านั้น
 - บันทึกข้อมูลแบบ append-only Events พร้อม actor และ timestamp; ภาพที่อัปโหลดบีบอัดและจัดเก็บเป็น chunks ใน Media tab
@@ -55,7 +55,7 @@ npm run sheets:init
 npx vercel --prod
 ```
 
-ตั้งค่า Google OAuth JavaScript origins ให้ตรงกับโดเมน production และ localhost ที่จะใช้ ระบบตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ ไม่ใช้การซ่อนปุ่มเป็นการรักษาความปลอดภัย
+ตั้งค่า Callback URL ของ LINE Login channel ให้ตรงกับโดเมน production และ localhost ที่จะใช้ (ดู README-CLOUD.md) ระบบตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ ไม่ใช้การซ่อนปุ่มเป็นการรักษาความปลอดภัย
 
 ## ข้อจำกัดที่ควรรู้
 

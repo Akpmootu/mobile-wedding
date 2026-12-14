@@ -2,7 +2,7 @@
   "name": "mobile-wedding-invitation",
   "version": "2.0.0",
   "private": true,
-  "description": "Wedding invitation portfolio with Google-only administration and Google Sheets storage",
+  "description": "Wedding invitation portfolio with LINE-only administration and Google Sheets storage",
   "engines": { "node": "24.x" },
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local dev-server.cjs",

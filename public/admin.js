@@ -21,28 +21,28 @@ async function compressCover(file,{decode=decodeCover,makeCanvas=()=>document.cr
   throw Error('ย่อภาพให้ไม่เกิน 160 KB ไม่สำเร็จ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง');
  }finally{image?.close?.();}
 }
-const ALLOWED_EMAIL='akaporn1234@gmail.com';
-function verifiedSession(session){return session?.authenticated===true&&session.email===ALLOWED_EMAIL&&typeof session.csrf==='string'&&session.csrf.length>0;}
-async function authenticateGoogle(credential,request){
- if(typeof credential!=='string'||!credential)throw Error('Google ไม่ได้ส่งข้อมูลยืนยันตัวตน กรุณาลองใหม่');
- await request('/api/auth/google',{method:'POST',body:{credential}});
- const session=await request('/api/session');
- if(!verifiedSession(session))throw Error('ไม่สามารถยืนยันเซสชันผู้ดูแลได้ อนุญาตเฉพาะ '+ALLOWED_EMAIL);
- return session;
-}
-if(typeof module!=='undefined')module.exports={validateCover,compressCover,authenticateGoogle,verifiedSession};
+const LINE_USER_ID=/^U[0-9a-f]{32}$/;
+function verifiedSession(session){return session?.authenticated===true&&session.provider==='line'&&typeof session.csrf==='string'&&session.csrf.length>0;}
+const LOGIN_ERRORS={
+ denied:'บัญชี LINE นี้ไม่ได้รับสิทธิ์ผู้ดูแล — เข้าได้เฉพาะบัญชีที่อยู่ในรายชื่อผู้ดูแลเท่านั้น',
+ cancelled:'ยกเลิกการเข้าสู่ระบบด้วย LINE แล้ว กดปุ่มด้านล่างเพื่อลองใหม่',
+ state:'การเข้าสู่ระบบหมดอายุหรือไม่ถูกต้อง กรุณากดเข้าสู่ระบบด้วย LINE อีกครั้ง',
+ not_configured:'ยังไม่ได้ตั้งค่า LINE Login บนเซิร์ฟเวอร์ จึงยังเข้าสู่ระบบไม่ได้',
+ failed:'LINE ยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
+};
+function loginError(hash){const params=new URLSearchParams(String(hash||'').replace(/^#/,''));const code=params.get('login_error');if(!code)return null;const lineId=params.get('line_id')||'';return {code,message:LOGIN_ERRORS[code]||LOGIN_ERRORS.failed,lineId:LINE_USER_ID.test(lineId)?lineId:''};}
+if(typeof module!=='undefined')module.exports={validateCover,compressCover,verifiedSession,loginError};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  const $=s=>document.querySelector(s);let csrf='',cards=[],opener=null,uploading=false,sheetsReadVerified=false,cardsReadGeneration=0;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const safe=v=>{if(typeof v!=='string'||!v.trim())return '';try{const u=new URL(v,location.origin);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}};
  function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle('error',error);}
- function authView(auth){$('#login-panel').hidden=auth;$('#admin-workspace').hidden=!auth;$('#logout').hidden=!auth;$('#signed-in-email').textContent=auth?ALLOWED_EMAIL:'';}
- async function api(url,{method='GET',body,raw=false,includeSource=false}={}){const headers={};if(method!=='GET'){headers['X-CSRF-Token']=csrf;headers['Content-Type']=raw?body.type:'application/json';}const res=await fetch(url,{method,credentials:'same-origin',headers,body:body===undefined?undefined:raw?body:JSON.stringify(body)});let data={};try{data=await res.json();}catch{}if(!res.ok){if(res.status===401){const hadSession=Boolean(csrf);csrf='';authView(false);if(hadSession&&url!=='/api/auth/google'){googleReady=false;void setupGoogle();}}throw Error(data.error||data.message||`ดำเนินการไม่สำเร็จ (${res.status})`);}return includeSource?{data,source:res.headers?.get('x-data-source')}:data;}
+ function authView(auth,name=''){$('#login-panel').hidden=auth;$('#admin-workspace').hidden=!auth;$('#logout').hidden=!auth;$('#signed-in-email').textContent=auth?`เข้าสู่ระบบด้วย LINE: ${name||'ผู้ดูแล'}`:'';}
+ async function api(url,{method='GET',body,raw=false,includeSource=false}={}){const headers={};if(method!=='GET'){headers['X-CSRF-Token']=csrf;headers['Content-Type']=raw?body.type:'application/json';}const res=await fetch(url,{method,credentials:'same-origin',headers,body:body===undefined?undefined:raw?body:JSON.stringify(body)});let data={};try{data=await res.json();}catch{}if(!res.ok){if(res.status===401){const hadSession=Boolean(csrf);csrf='';authView(false);if(hadSession)void setupLogin();}throw Error(data.error||data.message||`ดำเนินการไม่สำเร็จ (${res.status})`);}return includeSource?{data,source:res.headers?.get('x-data-source')}:data;}
  async function locked(button,action){button.disabled=true;try{await action();}finally{button.disabled=false;}}
  function render(){ $('#admin-count').textContent=`(${cards.length})`;$('#admin-empty').hidden=cards.length!==0;$('#admin-list').innerHTML=cards.map(c=>`<article class="admin-card">${safe(c.cover)?`<img src="${esc(safe(c.cover))}" alt="ภาพหน้าปก ${esc(c.title)}">`:''}<div class="admin-card-info"><h3>${esc(c.title)}</h3><p>${esc(c.category||'ไม่มีหมวดหมู่')} · ลำดับ ${esc(c.sort_order)}</p><span class="status-badge">${c.published?'เผยแพร่':'ฉบับร่าง'}${c.featured?' · แนะนำ':''}</span></div><div class="admin-card-actions"><button data-edit="${esc(c.id)}">แก้ไข</button><button data-toggle="published" data-id="${esc(c.id)}">${c.published?'ซ่อน':'เผยแพร่'}</button><button data-toggle="featured" data-id="${esc(c.id)}">${c.featured?'ยกเลิกแนะนำ':'แนะนำ'}</button><button class="danger" data-delete="${esc(c.id)}">ลบ</button></div></article>`).join('');$('#category-options').innerHTML=[...new Set(cards.map(c=>c.category).filter(Boolean))].map(c=>`<option value="${esc(c)}"></option>`).join('');}
  async function loadCards(){const generation=++cardsReadGeneration;sheetsReadVerified=false;message('#sheets-status','Google Sheets: กำลังตรวจสอบการอ่านข้อมูลจริง…');try{const {data,source}=await api('/api/admin/cards',{includeSource:true});if(generation!==cardsReadGeneration)return;if(!Array.isArray(data))throw Error('รูปแบบข้อมูลการ์ดไม่ถูกต้อง');cards=data;if(source==='google-sheets'){sheetsReadVerified=true;message('#sheets-status','Google Sheets: เชื่อมต่อแล้ว — อ่านข้อมูลจริงสำเร็จ');}cards.sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));render();}catch(err){if(generation!==cardsReadGeneration)return;sheetsReadVerified=false;message('#sheets-status','Google Sheets: อ่านข้อมูลไม่สำเร็จ — '+err.message,true);throw err;}}
  async function load(){message('#global-feedback','กำลังโหลดข้อมูล…');try{await loadCards();const settings=await api('/api/settings');for(const key of ['brand','tagline','contact_url','hero_url_1','hero_title_1','hero_url_2','hero_title_2','price_original','price_promo'])$('#settings-form').elements[key].value=settings[key]||'';document.querySelectorAll('[data-brand]').forEach(el=>el.textContent=settings.brand||'MOBILE WEDDING INVITATION');message('#global-feedback','');}catch(err){message('#global-feedback',err.message,true);}}
- let googleReady=false,googlePending=false;
  async function health(){
   try{const data=await api('/api/health');if(sheetsReadVerified)return;const sheets=data.sheets||{configured:data.sheetsConfigured,connected:data.sheetsConnected};
    if(sheets?.configured===false)message('#sheets-status','Google Sheets: ยังไม่ได้ตั้งค่า — ยังไม่เชื่อมต่อ',true);
@@ -52,28 +52,18 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
    else message('#sheets-status','Google Sheets: ไม่สามารถยืนยันสถานะการเชื่อมต่อ',true);
   }catch(err){if(sheetsReadVerified)return;message('#sheets-status',`Google Sheets: ตรวจสอบการเชื่อมต่อไม่ได้ — ${err.message}`,true);}
  }
- function loadGoogle(){return new Promise((resolve,reject)=>{
-  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
-  const timer=setTimeout(()=>{script.remove();reject(Error('Google โหลดไม่สำเร็จหรือถูกบล็อก กรุณาตรวจสอบอินเทอร์เน็ตและตัวบล็อกเนื้อหา แล้วกดลองใหม่'));},15000);
-  script.onload=()=>{clearTimeout(timer);if(typeof google==='undefined'||!google.accounts?.id)reject(Error('Google โหลดไม่สมบูรณ์ กรุณาลองใหม่'));else resolve();};
-  script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('Google โหลดไม่สำเร็จหรือถูกบล็อก กรุณาตรวจสอบอินเทอร์เน็ตและตัวบล็อกเนื้อหา แล้วกดลองใหม่'));};document.head.appendChild(script);
- });}
- async function setupGoogle(){
-  if(googleReady)return;$('#google-signin').innerHTML='';message('#login-feedback','กำลังตรวจสอบการตั้งค่า Google…');
+ const pendingError=loginError(location.hash);if(pendingError)history.replaceState(null,'',location.pathname);
+ function showLoginError(){if(!pendingError)return false;message('#login-feedback',pendingError.message,true);$('#line-user-id').textContent=pendingError.lineId;$('#line-user-id-row').hidden=!pendingError.lineId;return true;}
+ async function setupLogin(){
+  const button=$('#line-login');
   try{const config=await api('/api/auth/config');
-   if(config.configured!==true||!config.clientId||!config.nonce)throw Error('ยังไม่ได้ตั้งค่า Google Sign-in — ไม่สามารถเข้าสู่ระบบได้ กรุณาให้ผู้ดูแลตั้งค่า Google Client ID, nonce และ Google Sheets บนเซิร์ฟเวอร์ก่อน');
-   await loadGoogle();
-   google.accounts.id.initialize({client_id:config.clientId,nonce:config.nonce,auto_select:false,callback:async response=>{
-    if(googlePending)return;googlePending=true;$('#google-signin').setAttribute('aria-busy','true');message('#login-feedback','กำลังยืนยันบัญชี Google กับเซิร์ฟเวอร์…');
-    try{const session=await authenticateGoogle(response?.credential,api);csrf=session.csrf;authView(true);message('#login-feedback','');await load();}
-    catch(err){csrf='';authView(false);message('#login-feedback',err.message,true);}
-    finally{googlePending=false;$('#google-signin').setAttribute('aria-busy','false');}
-   }});
-   google.accounts.id.renderButton($('#google-signin'),{theme:'outline',size:'large',type:'standard',text:'signin_with',shape:'pill',width:280,locale:'th'});googleReady=true;message('#login-feedback','เลือกบัญชี Google ที่ได้รับอนุญาตเท่านั้น');
-  }catch(err){message('#login-feedback',err.message,true);}
+   if(config.configured!==true||typeof config.loginUrl!=='string'||!config.loginUrl.startsWith('/api/auth/line')){button.hidden=true;if(!showLoginError())message('#login-feedback','ยังไม่ได้ตั้งค่า LINE Login บนเซิร์ฟเวอร์ — กรุณาตั้งค่า LINE Channel ID, Channel secret และรายชื่อผู้ดูแลบน Vercel ก่อน',true);return;}
+   button.href=config.loginUrl;button.hidden=false;
+   if(!showLoginError())message('#login-feedback',config.adminsConfigured===false?'ยังไม่ได้กำหนดบัญชีผู้ดูแล — เข้าสู่ระบบด้วย LINE หนึ่งครั้งเพื่อดูรหัสผู้ใช้ LINE ของคุณ':'กดปุ่มเพื่อเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับอนุญาต');
+  }catch(err){button.hidden=true;message('#login-feedback','ตรวจสอบการตั้งค่า LINE Login ไม่ได้ — '+err.message,true);}
  }
- $('#retry-google').onclick=async e=>{await locked(e.currentTarget,async()=>{googleReady=false;await Promise.all([setupGoogle(),health()]);});};
- $('#logout').onclick=async e=>{await locked(e.currentTarget,async()=>{try{await api('/api/logout',{method:'POST',body:{}});const session=await api('/api/session');if(session.authenticated)throw Error('ยังออกจากระบบไม่สำเร็จ กรุณาลองใหม่');csrf='';cards=[];render();authView(false);if(typeof google!=='undefined')google.accounts?.id.disableAutoSelect();message('#global-feedback','ออกจากระบบแล้ว');googleReady=false;await setupGoogle();}catch(err){message('#global-feedback',err.message,true);}});};
+ $('#retry-login').onclick=async e=>{await locked(e.currentTarget,async()=>{await Promise.all([setupLogin(),health()]);});};
+ $('#logout').onclick=async e=>{await locked(e.currentTarget,async()=>{try{await api('/api/logout',{method:'POST',body:{}});const session=await api('/api/session');if(session.authenticated)throw Error('ยังออกจากระบบไม่สำเร็จ กรุณาลองใหม่');csrf='';cards=[];render();authView(false);message('#global-feedback','ออกจากระบบแล้ว');await setupLogin();}catch(err){message('#global-feedback',err.message,true);}});};
  const form=$('#card-form');function editor(c=null){opener=document.activeElement;form.reset();form.elements.id.value=c?.id??'';for(const key of ['title','subtitle','url','category','description','cover'])form.elements[key].value=c?.[key]||(key==='category'&&!c?'Modern':'');form.elements.sort_order.value=c?.sort_order??(cards.length?Math.max(...cards.map(x=>Number(x.sort_order)||0))+1:0);form.elements.published.checked=c?Boolean(c.published):true;form.elements.featured.checked=Boolean(c?.featured);$('#editor-title').textContent=c?'แก้ไขการ์ด':'เพิ่มการ์ด';message('#editor-feedback','');message('#upload-feedback','');preview();$('#editor-dialog').showModal();form.elements.title.focus();}
  function closeEditor(){$('#editor-dialog').close();opener?.focus();}
  function preview(){const url=safe(form.elements.cover.value);$('#upload-preview').hidden=!url;if(url)$('#upload-preview').src=url;}
@@ -84,5 +74,5 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
  $('#settings-form').onsubmit=async e=>{e.preventDefault();await locked(e.submitter,async()=>{const payload={};for(const key of ['brand','tagline','contact_url','hero_url_1','hero_title_1','hero_url_2','hero_title_2','price_original','price_promo'])payload[key]=e.target.elements[key].value.trim();if(payload.contact_url&&!/^https?:\/\//i.test(payload.contact_url)){message('#settings-feedback','ลิงก์ติดต่อต้องขึ้นต้นด้วย http:// หรือ https://',true);return;}message('#settings-feedback','กำลังบันทึก…');try{await api('/api/settings',{method:'POST',body:payload});const saved=await api('/api/settings');if(Object.keys(payload).some(key=>saved[key]!==payload[key]))throw Error('ข้อมูลที่อ่านกลับไม่ตรง กรุณาลองใหม่');document.querySelectorAll('[data-brand]').forEach(el=>el.textContent=saved.brand||'MOBILE WEDDING INVITATION');message('#settings-feedback','บันทึกการตั้งค่าแล้ว');}catch(err){message('#settings-feedback',err.message,true);}});};
  $('#refresh-cards').onclick=()=>Promise.all([load(),health()]);
  health();
- (async()=>{authView(false);message('#global-feedback','กำลังตรวจสอบเซสชัน…');try{const session=await api('/api/session');const authenticated=verifiedSession(session);csrf=authenticated?session.csrf:'';authView(authenticated);if(authenticated)await load();else{message('#global-feedback','');await setupGoogle();}}catch(err){csrf='';authView(false);message('#global-feedback',`ตรวจสอบเซสชันไม่ได้: ${err.message}`,true);await setupGoogle();}})();
+ (async()=>{authView(false);message('#global-feedback','กำลังตรวจสอบเซสชัน…');try{const session=await api('/api/session');const authenticated=verifiedSession(session);csrf=authenticated?session.csrf:'';authView(authenticated,session?.name);if(authenticated)await load();else{message('#global-feedback','');await setupLogin();}}catch(err){csrf='';authView(false);message('#global-feedback',`ตรวจสอบเซสชันไม่ได้: ${err.message}`,true);await setupLogin();}})();
 });
