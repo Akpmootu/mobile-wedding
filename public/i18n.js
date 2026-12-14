@@ -9,8 +9,8 @@
 })(typeof self !== 'undefined' ? self : this, function (root) {
   const messages = {
     th: {
-      'meta.title': 'รับทำการ์ดแต่งงานออนไลน์ 1,999 บาท | MOBILE WEDDING INVITATION',
-      'meta.description': 'รับทำการ์ดแต่งงานออนไลน์ (E-wedding card) ลิงก์เดียวจบ ครบทั้งคำเชิญ กำหนดการ แผนที่ นับถอยหลัง RSVP และแกลเลอรีภาพ แพ็กเกจเดียว 1,999 บาท (ปกติ 2,500 บาท) ปรึกษาทาง LINE',
+      'meta.title': 'รับทำการ์ดแต่งงานออนไลน์ โปรโมชั่นประจำเดือน | MOBILE WEDDING INVITATION',
+      'meta.description': 'รับทำการ์ดแต่งงานออนไลน์ (E-wedding card) ลิงก์เดียวจบ ครบทั้งคำเชิญ กำหนดการ แผนที่ นับถอยหลัง RSVP และแกลเลอรีภาพ แพ็กเกจเดียว พร้อมโปรโมชั่นประจำเดือน ดูราคาล่าสุดบนเว็บไซต์ ปรึกษาทาง LINE',
       'skip.collection': 'ข้ามไปยังคอลเลกชัน',
       'nav.main': 'เมนูหลัก',
       'nav.mobile': 'เมนูมือถือ',
@@ -124,8 +124,8 @@
       'footer.note': 'ผลงานการ์ดแต่งงานออนไลน์ • ออกแบบและพัฒนาโดย MOBILE WEDDING INVITATION'
     },
     en: {
-      'meta.title': 'Online Wedding Invitations, THB 1,999 | MOBILE WEDDING INVITATION',
-      'meta.description': 'Online wedding invitations (e-wedding cards) in a single link: invitation, schedule, map, countdown, RSVP and photo gallery. One package, THB 1,999 (usually THB 2,500). Chat with us on LINE.',
+      'meta.title': 'Online Wedding Invitations, Monthly Promotions | MOBILE WEDDING INVITATION',
+      'meta.description': 'Online wedding invitations (e-wedding cards) in a single link: invitation, schedule, map, countdown, RSVP and photo gallery. One package with a monthly promotion; see the latest price on our site. Chat with us on LINE.',
       'skip.collection': 'Skip to the collection',
       'nav.main': 'Main menu',
       'nav.mobile': 'Mobile menu',
