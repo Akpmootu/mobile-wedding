@@ -183,7 +183,9 @@
   content: ""; position: absolute; width: 34%; height: .65%; bottom: 1.35%; left: 33%;
   border-radius: 6px; background: #fff; box-shadow: 0 0 2px #0008; pointer-events: none;
 }
-.wedding-page .card-stage .cover-button {display: block; padding: 26px 14px 20px}
+/* The favourite heart sits at the apex of the arch, clear of the curve and above the phone. */
+.wedding-page .card-stage .heart {top: 10px; right: auto; left: calc(50% - 22px)}
+.wedding-page .card-stage .cover-button {display: block; padding: 62px 14px 20px}
 .wedding-page .gallery-card .phone {margin-inline: auto}
 .wedding-page .card-stage {background: var(--stage-1)}
 .wedding-page .featured {background: var(--surface); border-color: var(--line)}
@@ -198,7 +200,7 @@
   .wedding-page .hero-art {width: min(100%, 390px); margin-top: 10px}
   .wedding-page .back-phone {width: 36%; top: 15%; left: 10%}
   .wedding-page .front-phone {width: 34%; top: 6%; left: 52%}
-  .wedding-page .card-stage .cover-button {padding: 22px 8px 15px}
+  .wedding-page .card-stage .cover-button {padding: 60px 8px 15px}
   .wedding-page .featured {grid-template-columns: 1fr}
   .wedding-page .feature-copy {padding: 25px}
   .wedding-page .feature-description {max-width: 100%}
