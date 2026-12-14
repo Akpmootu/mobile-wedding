@@ -21,6 +21,7 @@
 - ไม่มีระบบสมัครสมาชิกทั่วไปหรือรหัสผ่านสำรองในเวอร์ชัน Cloud
 - ใช้ Google Sheets แบบ private ผ่าน server-side service account เท่านั้น
 - บันทึกข้อมูลแบบ append-only Events พร้อม actor และ timestamp; ภาพที่อัปโหลดบีบอัดและจัดเก็บเป็น chunks ใน Media tab
+- ยอดเข้าชม: หน้าเว็บส่ง `POST /api/track` (site / card / preview / original) เก็บแถวละครั้งในแท็บ `Views` (timestamp, kind, cardid) ซึ่งระบบสร้างให้เองเมื่อใช้ครั้งแรก ไม่เก็บ IP หรือข้อมูลส่วนตัว นับ 1 ครั้งต่อเบราว์เซอร์ต่อ 30 นาที `GET /api/stats` ให้ยอดรวมแบบพักผลไว้ 60 วินาทีที่ Vercel CDN ส่วนหน้าแอดมินใช้ `GET /api/admin/stats` ที่ได้ยอดล่าสุดเสมอ ป้าย HOT ขึ้นกับ 3 อันดับแรกที่มีคนเปิดดูอย่างน้อย 5 ครั้ง
 - ค่า Google credentials อยู่ใน Vercel Environment Variables ไม่อยู่ใน repository หรือ frontend
 - ต้องตั้งค่า Google จริงก่อนใช้หลังบ้าน หากยังไม่ตั้งค่า หน้าสาธารณะแสดงชุดผลงานเริ่มต้นเท่านั้น ไม่ใช่ข้อมูลที่ซิงก์จาก Sheets
 - ดูรายละเอียดการตั้งค่าและ schema ใน [README-CLOUD.md](README-CLOUD.md)
