@@ -39,7 +39,8 @@ async def main():
    await page.evaluate('scrollTo(0,0)');await page.screenshot(path=str(artifact/f'wedding-v2-{width}.png'),full_page=True)
    await page.goto(BASE+'/admin.html',wait_until='networkidle')
    assert await page.locator('input[type="password"]').count()==0,'Password fallback must not exist'
-   assert 'akaporn1234@gmail.com' in await page.locator('body').inner_text()
+   assert 'akaporn1234@gmail.com' not in await page.content(),'admin e-mail must not be published in full'
+   assert await page.locator('.allowlist-note .email-blur').count()==1
    assert not errors,errors
    results['viewports'].append({'width':width,'overflow':False,'details':True,'search':True,'price_before_gallery':True,'no_password_login':True,'js_errors':errors})
    await page.close()

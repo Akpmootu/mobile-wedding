@@ -21,22 +21,27 @@ async function compressCover(file,{decode=decodeCover,makeCanvas=()=>document.cr
   throw Error('ย่อภาพให้ไม่เกิน 160 KB ไม่สำเร็จ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง');
  }finally{image?.close?.();}
 }
-const ALLOWED_EMAIL='akaporn1234@gmail.com';
-function verifiedSession(session){return session?.authenticated===true&&session.email===ALLOWED_EMAIL&&typeof session.csrf==='string'&&session.csrf.length>0;}
+// The admin address is never shipped in full (anti-harvesting). The server is the
+// authority on who may sign in; the browser only re-checks a fingerprint of it.
+const ALLOWED_EMAIL_FNV1A='555be708',ALLOWED_EMAIL_LENGTH=21;
+function fingerprint(text){let h=0x811c9dc5;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');}
+function maskEmail(email){if(typeof email!=='string')return '';const at=email.lastIndexOf('@');if(at<1)return '';return email.slice(0,Math.min(2,at)).toLowerCase()+'••••••••'+email.slice(at).toLowerCase();}
+const MASKED_EMAIL='ak••••••••@gmail.com';
+function verifiedSession(session){return session?.authenticated===true&&typeof session.email==='string'&&session.email.length===ALLOWED_EMAIL_LENGTH&&fingerprint(session.email)===ALLOWED_EMAIL_FNV1A&&typeof session.csrf==='string'&&session.csrf.length>0;}
 async function authenticateGoogle(credential,request){
  if(typeof credential!=='string'||!credential)throw Error('Google ไม่ได้ส่งข้อมูลยืนยันตัวตน กรุณาลองใหม่');
  await request('/api/auth/google',{method:'POST',body:{credential}});
  const session=await request('/api/session');
- if(!verifiedSession(session))throw Error('ไม่สามารถยืนยันเซสชันผู้ดูแลได้ อนุญาตเฉพาะ '+ALLOWED_EMAIL);
+ if(!verifiedSession(session))throw Error('ไม่สามารถยืนยันเซสชันผู้ดูแลได้ อนุญาตเฉพาะ '+MASKED_EMAIL);
  return session;
 }
-if(typeof module!=='undefined')module.exports={validateCover,compressCover,authenticateGoogle,verifiedSession};
+if(typeof module!=='undefined')module.exports={validateCover,compressCover,authenticateGoogle,verifiedSession,maskEmail};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  const $=s=>document.querySelector(s);let csrf='',cards=[],opener=null,uploading=false,sheetsReadVerified=false,cardsReadGeneration=0;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const safe=v=>{if(typeof v!=='string'||!v.trim())return '';try{const u=new URL(v,location.origin);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}};
  function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle('error',error);}
- function authView(auth){$('#login-panel').hidden=auth;$('#admin-workspace').hidden=!auth;$('#logout').hidden=!auth;$('#signed-in-email').textContent=auth?ALLOWED_EMAIL:'';}
+ function authView(auth){$('#login-panel').hidden=auth;$('#admin-workspace').hidden=!auth;$('#logout').hidden=!auth;$('#signed-in-email').textContent=auth?'เข้าสู่ระบบเป็น '+MASKED_EMAIL:'';}
  async function api(url,{method='GET',body,raw=false,includeSource=false}={}){const headers={};if(method!=='GET'){headers['X-CSRF-Token']=csrf;headers['Content-Type']=raw?body.type:'application/json';}const res=await fetch(url,{method,credentials:'same-origin',headers,body:body===undefined?undefined:raw?body:JSON.stringify(body)});let data={};try{data=await res.json();}catch{}if(!res.ok){if(res.status===401){const hadSession=Boolean(csrf);csrf='';authView(false);if(hadSession&&url!=='/api/auth/google'){googleReady=false;void setupGoogle();}}throw Error(data.error||data.message||`ดำเนินการไม่สำเร็จ (${res.status})`);}return includeSource?{data,source:res.headers?.get('x-data-source')}:data;}
  async function locked(button,action){button.disabled=true;try{await action();}finally{button.disabled=false;}}
  function render(){ $('#admin-count').textContent=`(${cards.length})`;$('#admin-empty').hidden=cards.length!==0;$('#admin-list').innerHTML=cards.map(c=>`<article class="admin-card">${safe(c.cover)?`<img src="${esc(safe(c.cover))}" alt="ภาพหน้าปก ${esc(c.title)}">`:''}<div class="admin-card-info"><h3>${esc(c.title)}</h3><p>${esc(c.category||'ไม่มีหมวดหมู่')} · ลำดับ ${esc(c.sort_order)}</p><span class="status-badge">${c.published?'เผยแพร่':'ฉบับร่าง'}${c.featured?' · แนะนำ':''}</span></div><div class="admin-card-actions"><button data-edit="${esc(c.id)}">แก้ไข</button><button data-toggle="published" data-id="${esc(c.id)}">${c.published?'ซ่อน':'เผยแพร่'}</button><button data-toggle="featured" data-id="${esc(c.id)}">${c.featured?'ยกเลิกแนะนำ':'แนะนำ'}</button><button class="danger" data-delete="${esc(c.id)}">ลบ</button></div></article>`).join('');$('#category-options').innerHTML=[...new Set(cards.map(c=>c.category).filter(Boolean))].map(c=>`<option value="${esc(c)}"></option>`).join('');}
