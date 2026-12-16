@@ -54,3 +54,25 @@ test('raw media upload enforces signatures and size; public bytes returned witho
  const image=Buffer.from([255,216,255,224,0,0,255,217]);const upload=await request('/api/upload',{method:'POST',headers,body:image});assert.equal(upload.status,201);const {url}=await upload.json();const media=await request(url);assert.equal(media.headers.get('content-type'),'image/jpeg');assert.equal(media.headers.get('set-cookie'),null);assert.deepEqual(Buffer.from(await media.arrayBuffer()),image);assert.equal(events.at(-1).action,'media');
 });
 module.exports={serve,login,env};
+test('admin saves a drag-and-drop order in one write, and stale or partial lists are refused',async t=>{
+ const d=require('../lib/domain');const events=d.seedEvents();const writes=[];let nonce;const store={configured:true,readEvents:async()=>structuredClone(events),appendEvent:async e=>{writes.push([e]);events.push(e);},appendEvents:async list=>{writes.push(list);events.push(...list);}};
+ const request=await serve(t,{store,verifyGoogle:async()=>({email:d.ADMIN,email_verified:true,nonce})});const cfg=await request('/api/auth/config');nonce=(await cfg.json()).nonce;const logged=await request('/api/auth/google',{method:'POST',headers:{cookie:cfg.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify({credential:'valid',nonce})});
+ const cookie=logged.headers.getSetCookie().find(x=>x.startsWith('wedding_session=')).split(';')[0];const {csrf}=await logged.json();const headers={cookie,'x-csrf-token':csrf,'content-type':'application/json'};
+ const before=await (await request('/api/admin/cards',{headers:{cookie}})).json();const ids=before.map(c=>c.id);const wanted=[ids.at(-1),ids.at(-2),...ids.slice(0,-2)];
+ assert.equal((await request('/api/admin/card-order',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({ids:wanted})})).status,401,'needs a session');
+ assert.equal((await request('/api/admin/card-order',{method:'PUT',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({ids:wanted})})).status,403,'needs the CSRF token');
+ assert.equal((await request('/api/admin/card-order',{method:'PUT',headers,body:JSON.stringify({ids:'x'})})).status,400);
+ assert.equal((await request('/api/admin/card-order',{method:'PUT',headers,body:JSON.stringify({ids:wanted.slice(1)})})).status,409,'a missing card is refused');
+ assert.equal((await request('/api/admin/card-order',{method:'PUT',headers,body:JSON.stringify({ids:[...wanted.slice(1),wanted[1]]})})).status,409,'a duplicate is refused');
+ assert.equal(writes.length,0);
+ const r=await request('/api/admin/card-order',{method:'PUT',headers,body:JSON.stringify({ids:wanted})});assert.equal(r.status,200);const {changed}=await r.json();
+ assert.equal(writes.length,1,'one write for the whole order');assert.equal(writes[0].length,changed);assert.ok(writes[0].every(e=>e.action==='patch'&&Object.keys(e.payload).join()==='sort_order'&&e.actor===d.ADMIN));
+ const after=await (await request('/api/admin/cards',{headers:{cookie}})).json();assert.deepEqual(after.map(c=>c.id),wanted);assert.deepEqual(after.map(c=>c.sort_order),wanted.map((_,i)=>i+1));
+ const again=await request('/api/admin/card-order',{method:'PUT',headers,body:JSON.stringify({ids:wanted})});assert.equal((await again.json()).changed,0);assert.equal(writes.length,1,'saving the same order writes nothing');
+});
+test('opening the admin page renews a day-old session and keeps its CSRF token',async t=>{
+ const d=require('../lib/domain');let nonce;const request=await serve(t,{store:{configured:false},verifyGoogle:async()=>({email:d.ADMIN,email_verified:true,nonce})});const cfg=await request('/api/auth/config');nonce=(await cfg.json()).nonce;const logged=await request('/api/auth/google',{method:'POST',headers:{cookie:cfg.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify({credential:'valid',nonce})});
+ const cookie=logged.headers.getSetCookie().find(x=>x.startsWith('wedding_session=')).split(';')[0];const {csrf}=await logged.json();
+ const fresh=await request('/api/session',{headers:{cookie}});assert.equal(fresh.headers.get('set-cookie'),null,'a fresh session is not re-issued');
+ const real=Date.now;Date.now=()=>real()+3*24*3600000;try{const old=await request('/api/session',{headers:{cookie}});const body=await old.json();assert.equal(body.authenticated,true);assert.equal(body.csrf,csrf);assert.match(old.headers.get('set-cookie'),/^wedding_session=.+Max-Age=2592000/);}finally{Date.now=real;}
+});

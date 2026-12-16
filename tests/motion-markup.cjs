@@ -7,9 +7,9 @@ const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
 test('hero offers exactly the two named canonical in-page preview buttons',()=>{
  const buttons=[...html.matchAll(/<button\b[^>]*data-hero-url="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
  assert.equal(buttons.length,2,'two hero preview buttons required');
- assert.deepEqual(buttons.map(b=>b[1]).sort(),['https://akaporn1234.wixsite.com/dmwedding','https://maibenz-wedding.netlify.app/'].sort());
- for(const [url,name,asset] of [['https://akaporn1234.wixsite.com/dmwedding','DM Wedding 01','/assets/card-1.jpg'],['https://maibenz-wedding.netlify.app/','Mai &amp; Benz','/assets/card-2.jpg']]){
-  const b=buttons.find(b=>b[1]===url);assert.ok(b[0].includes(`aria-label="ดู ${name}"`));assert.ok(b[2].includes(asset));assert.ok(b[2].includes('fetchpriority="high"'));assert.ok(!b[2].includes('loading="lazy"'));assert.ok(b[2].includes(`hero-phone-caption">${name}`));
+ assert.deepEqual(buttons.map(b=>b[1]).sort(),['https://maijack-forever.netlify.app/','https://bkwedding.vercel.app/'].sort());
+ for(const [url,name,asset,caption] of [['https://maijack-forever.netlify.app/','Mai &amp; Jack','/assets/card-3.jpg','Minimal Style'],['https://bkwedding.vercel.app/','Beau &amp; Kim','/assets/card-8.jpg','Modern Style']]){
+  const b=buttons.find(b=>b[1]===url);assert.ok(b[0].includes(`aria-label="ดู ${name}"`));assert.ok(b[2].includes(asset));assert.ok(b[2].includes('fetchpriority="high"'));assert.ok(!b[2].includes('loading="lazy"'));assert.ok(b[2].includes(`hero-phone-caption">${caption}`));assert.match(b[2],/class="hero-screen"/);
  }
 });
 test('enhancements load after base styles and app; LINE uses saved-settings hook',()=>{
