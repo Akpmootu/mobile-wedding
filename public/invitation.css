@@ -440,3 +440,4 @@
   .wedding-page .faq-list summary::after {right: 18px}
   .wedding-page .faq-list details p {padding: 0 18px 18px}
 }
+.wedding-page .contact-actions {display: flex; flex-wrap: wrap; gap: 12px}
