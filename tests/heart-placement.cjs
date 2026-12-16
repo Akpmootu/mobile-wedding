@@ -1,5 +1,5 @@
 'use strict';
-// The favourite heart sits at the top centre of the arch, clear of the arch curve and of the phone.
+// Cards have no frame: the heart and HOT pill share a row above the phone and are never clipped.
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -13,9 +13,16 @@ function decl(scope,selector,prop){
 }
 const mobile=(css.match(/@media \(max-width: 760px\) \{([\s\S]*?)\n\}/)||[])[1]||'';
 
-test('heart is centred horizontally at the arch apex instead of the curved corner',()=>{
- assert.equal(decl(css,'.wedding-page .card-stage .heart','left'),`calc(50% - ${HEART/2}px)`);
- assert.equal(decl(css,'.wedding-page .card-stage .heart','right'),'auto');
+test('stage is frameless: no background, border, rounded arch or clipping',()=>{
+ assert.equal(decl(css,'.wedding-page .card-stage','background'),'none');
+ assert.equal(decl(css,'.wedding-page .card-stage','border'),'0');
+ assert.equal(decl(css,'.wedding-page .card-stage','overflow'),'visible');
+ assert.doesNotMatch(css,/\.gallery-card:nth-child\([^)]*\) \.card-stage \{background/);
+});
+test('heart sits in the top-right corner, the HOT pill in the top-left',()=>{
+ assert.equal(decl(css,'.wedding-page .card-stage .heart','left'),'auto');
+ assert.match(decl(css,'.wedding-page .card-stage .heart','right'),/^\d+px$/);
+ assert.match(decl(css,'.wedding-page .view-badge','left'),/^\d+px$/);
 });
 test('phone starts below the heart on desktop and mobile, so they never overlap',()=>{
  const top=parseFloat(decl(css,'.wedding-page .card-stage .heart','top'));

@@ -183,11 +183,12 @@
   content: ""; position: absolute; width: 34%; height: .65%; bottom: 1.35%; left: 33%;
   border-radius: 6px; background: #fff; box-shadow: 0 0 2px #0008; pointer-events: none;
 }
-/* The favourite heart sits at the apex of the arch, clear of the curve and above the phone. */
-.wedding-page .card-stage .heart {top: 10px; right: auto; left: calc(50% - 22px)}
-.wedding-page .card-stage .cover-button {display: block; padding: 62px 14px 20px}
+/* Frameless stage: the phone stands on the page by itself. The HOT pill and the heart share
+   a row above the phone, so nothing clips them and they never cover the screen. */
+.wedding-page .card-stage {background: none; border: 0; border-radius: 0; overflow: visible; box-shadow: none}
+.wedding-page .card-stage .heart {top: 0; right: 4px; left: auto}
+.wedding-page .card-stage .cover-button {display: block; padding: 52px 6px 18px}
 .wedding-page .gallery-card .phone {margin-inline: auto}
-.wedding-page .card-stage {background: var(--stage-1)}
 .wedding-page .featured {background: var(--surface); border-color: var(--line)}
 .wedding-page .feature-visual {position: relative; padding: 0; overflow: hidden; transform: none; border-radius: var(--mockup-radius); margin: var(--mockup-inset); box-shadow: var(--mockup-shadow)}
 .wedding-page .handheld-mockup {display: block; width: 100%; height: 100%; position: absolute; inset: 0; background: #c9c7c5}
@@ -200,7 +201,7 @@
   .wedding-page .hero-art {width: min(100%, 390px); margin-top: 10px}
   .wedding-page .back-phone {width: 36%; top: 15%; left: 10%}
   .wedding-page .front-phone {width: 34%; top: 6%; left: 52%}
-  .wedding-page .card-stage .cover-button {padding: 60px 8px 15px}
+  .wedding-page .card-stage .cover-button {padding: 50px 2px 12px}
   .wedding-page .featured {grid-template-columns: 1fr}
   .wedding-page .feature-copy {padding: 25px}
   .wedding-page .feature-description {max-width: 100%}
@@ -253,10 +254,6 @@
 .wedding-page .nav-count {background: var(--chip); color: var(--chip-text)}
 .wedding-page .search-box {background: var(--paper)}
 .wedding-page .search-box input {color: var(--text)}
-.wedding-page .gallery-card:nth-child(4n+2) .card-stage {background: var(--stage-2)}
-.wedding-page .gallery-card:nth-child(4n+3) .card-stage {background: var(--stage-3)}
-.wedding-page .gallery-card:nth-child(4n+4) .card-stage {background: var(--stage-4)}
-.wedding-page .card-stage {border-color: var(--line-soft)}
 .wedding-page .heart {background: var(--paper); color: var(--ornament); border-color: var(--line)}
 .wedding-page .heart.saved {background: var(--heart-saved); color: var(--wine)}
 .wedding-page .feature-visual:after {background: linear-gradient(0deg, var(--feature-fade), transparent 36%)}
@@ -269,7 +266,6 @@
 .wedding-page .mobile-menu summary {border-color: var(--line)}
 .wedding-page .mobile-menu nav {background: var(--bg); border-color: var(--line)}
 @media (hover:hover) and (pointer:fine) {
-  .wedding-page .gallery-card:hover .card-stage {box-shadow: 0 12px 24px var(--shadow)}
   .wedding-page .floating-contact:hover {box-shadow: 0 12px 30px var(--shadow)}
 }
 
@@ -350,5 +346,70 @@
 /* View counts: quiet by design, a small line under each card and a pill for the top three. */
 .wedding-page .card-caption .card-views {display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 11px; line-height: 1.3; color: var(--muted); opacity: .78}
 .wedding-page .card-caption .card-views svg {flex: none}
-.wedding-page .view-badge {position: absolute; top: 12px; left: 12px; z-index: 2; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--wine); font: 600 10px/1.5 var(--sans); letter-spacing: .12em; pointer-events: none}
+.wedding-page .view-badge {position: absolute; top: 12px; left: 4px; z-index: 2; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--wine); font: 600 10px/1.5 var(--sans); letter-spacing: .12em; pointer-events: none}
 .wedding-page .view-badge.top {background: var(--wine); border-color: var(--wine); color: var(--on-wine)}
+
+/* Portfolio: real numbers under the hero copy. */
+.wedding-page .hero-stats {display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 26px 0 4px; padding: 0; list-style: none}
+.wedding-page .hero-stats li {display: grid; gap: 2px; min-width: 92px}
+.wedding-page .hero-stats strong {font: 500 34px/1 var(--serif); font-variant-numeric: lining-nums; color: var(--wine)}
+.wedding-page .hero-stats span {font-size: 12px; color: var(--muted)}
+
+/* Anniversary games: copy on the left, an App Store style listing on the right. */
+.wedding-page .games-section {display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; padding-block: 70px; border-top: 1px solid var(--line)}
+.wedding-page .games-section[hidden], .wedding-page .reviews-section[hidden] {display: none}
+.wedding-page .games-copy {position: sticky; top: 120px}
+.wedding-page .games-copy > p:not(.eyebrow) {margin: 18px 0; color: var(--muted); line-height: 1.8}
+.wedding-page .games-points {margin: 0 0 26px; padding: 0; list-style: none; display: grid; gap: 10px}
+.wedding-page .games-points li {position: relative; padding-left: 26px; line-height: 1.6}
+.wedding-page .games-points li::before {content: "★"; position: absolute; left: 0; top: 0; color: var(--gold)}
+.wedding-page .games-list {display: grid; gap: 28px; min-width: 0}
+.wedding-page .game-card {position: relative; min-width: 0; padding: 26px; border: 1px solid var(--line); border-radius: 28px; background: var(--paper); box-shadow: 0 18px 50px var(--shadow)}
+.wedding-page .game-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center}
+.wedding-page .game-icon {width: 76px; height: 76px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--surface); box-shadow: 0 6px 16px var(--shadow)}
+.wedding-page .game-icon img {width: 100%; height: 100%; object-fit: cover; object-position: center 62%; display: block}
+.wedding-page .game-title h3 {font: 500 26px/1.15 var(--serif); margin: 0}
+.wedding-page .game-title h3 button {padding: 0; font: inherit; text-align: left; color: inherit}
+.wedding-page .game-title p {margin: 4px 0 0; font-size: 13px; color: var(--muted)}
+.wedding-page .game-title .card-views {display: flex; align-items: center; gap: 5px; font-size: 11px; opacity: .78}
+.wedding-page .game-card .view-badge {top: -11px; left: 26px}
+.wedding-page .game-open {white-space: nowrap}
+.wedding-page .game-shots {display: flex; gap: 14px; margin: 22px -26px 0; padding: 4px 26px 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 26px; overscroll-behavior-x: contain}
+.wedding-page .game-shot {flex: 0 0 auto; width: 168px; padding: 0; border: 1px solid var(--line-soft); border-radius: 20px; overflow: hidden; background: var(--surface); scroll-snap-align: start; box-shadow: 0 8px 20px var(--shadow)}
+.wedding-page .game-shot img {display: block; width: 100%; aspect-ratio: 540 / 1173; object-fit: cover}
+.wedding-page .game-description {margin: 8px 0 0; color: var(--muted); line-height: 1.8; font-size: 14px}
+
+/* Reviews: real chat screenshots in a masonry wall. */
+.wedding-page .reviews-section {padding-block: 70px; border-top: 1px solid var(--line)}
+.wedding-page .reviews-heading {max-width: 620px; margin-bottom: 34px}
+.wedding-page .reviews-heading > p:not(.eyebrow) {margin-top: 14px; color: var(--muted)}
+.wedding-page .reviews-list {columns: 3 260px; column-gap: 22px}
+.wedding-page .review-card {break-inside: avoid; margin: 0 0 22px; padding: 12px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 10px 30px var(--shadow)}
+.wedding-page .review-shot {display: block; border-radius: 14px; overflow: hidden}
+.wedding-page .review-shot img {display: block; width: 100%; height: auto}
+.wedding-page .review-card figcaption {display: grid; gap: 4px; padding: 12px 6px 4px}
+.wedding-page .review-card figcaption strong {font: 500 22px/1.2 var(--serif); color: var(--wine)}
+.wedding-page .review-card figcaption span {font-size: 13px; line-height: 1.6; color: var(--muted)}
+
+/* Detail dialog: screenshots strip and a direct LINE call to action. */
+.wedding-page .detail-shots {margin: 18px 0}
+.wedding-page .detail-shots .shots-row {display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 10px; scroll-snap-type: x mandatory}
+.wedding-page .detail-shots img {flex: 0 0 auto; width: 112px; aspect-ratio: 540 / 1173; object-fit: cover; border-radius: 14px; border: 1px solid var(--line-soft); scroll-snap-align: start}
+.wedding-page #detail-contact {margin-top: 10px}
+
+@media (max-width: 900px) {
+  .wedding-page .games-section {grid-template-columns: 1fr; gap: 30px}
+  .wedding-page .games-copy {position: static}
+}
+@media (max-width: 760px) {
+  .wedding-page .hero-stats {gap: 8px 20px; margin-top: 20px}
+  .wedding-page .hero-stats strong {font-size: 28px}
+  .wedding-page .games-section, .wedding-page .reviews-section {padding-block: 52px}
+  .wedding-page .game-card {padding: 18px; border-radius: 22px}
+  .wedding-page .game-head {grid-template-columns: auto minmax(0, 1fr); gap: 12px}
+  .wedding-page .game-open {grid-column: 1 / -1; justify-content: center}
+  .wedding-page .game-icon {width: 64px; height: 64px; border-radius: 16px}
+  .wedding-page .game-shots {margin-inline: -18px; padding-inline: 18px; scroll-padding-inline: 18px}
+  .wedding-page .game-shot {width: 138px; border-radius: 16px}
+  .wedding-page .game-card .view-badge {left: 18px}
+}

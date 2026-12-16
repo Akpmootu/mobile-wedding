@@ -39,7 +39,7 @@
  .wedding-page .hero-phone:hover{translate:0 -5px;box-shadow:0 25px 42px #715b3a35,inset 0 0 0 1px #ffffff88}
  .floating-contact:hover{translate:0 -3px;box-shadow:0 12px 30px #70513a30}
  .wedding-page .gallery-card .card-stage{transition:translate .3s ease,box-shadow .3s ease}
- .wedding-page .gallery-card:hover .card-stage{translate:0 -4px;box-shadow:0 12px 24px #715b3a15}
+ .wedding-page .gallery-card:hover .card-stage{translate:0 -4px}
 }
 @media(max-width:1100px) and (min-width:761px){
  .wedding-page .hero-art{height:560px}

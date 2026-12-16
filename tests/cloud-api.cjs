@@ -14,7 +14,7 @@ test('Google challenge binds nonce; only exact verified Gmail can authenticate; 
  assert.equal((await request('/api/auth/google',{method:'POST',headers:{origin:'https://evil.example','content-type':'application/json'},body:'{}'})).status,403);
 });
 test('public seed fallback explicit, auth before missing datastore, configured failures closed',async t=>{
- const request=await serve(t); const r=await request('/api/cards');assert.equal(r.status,200);assert.equal(r.headers.get('x-data-source'),'seed');assert.equal((await r.json()).length,8);
+ const request=await serve(t); const r=await request('/api/cards');assert.equal(r.status,200);assert.equal(r.headers.get('x-data-source'),'seed');const list=await r.json();assert.equal(list.length,9);assert.ok(list.some(c=>c.id==='anniversary-dm7'&&c.category==='Anniversary'));
  assert.equal((await request('/api/admin/cards')).status,401);assert.equal((await request('/api/cards',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
  const broken=await serve(t,{store:{configured:true,readEvents:async()=>{throw Error('private secret');}}});assert.equal((await broken('/api/cards')).status,503);
  const health=await (await request('/api/health')).json();assert.equal(health.source,'seed');assert.ok(!JSON.stringify(health).includes(env.SESSION_SECRET));
@@ -23,13 +23,30 @@ test('authenticated CRUD appends auditable partial events; published filter and 
  const d=require('../lib/domain');const events=d.seedEvents();let nonce;const store={configured:true,readEvents:async()=>structuredClone(events),appendEvent:async e=>events.push(e)};
  const request=await serve(t,{store,verifyGoogle:async()=>({email:d.ADMIN,email_verified:true,nonce})});const cfg=await request('/api/auth/config');nonce=(await cfg.json()).nonce;const logged=await request('/api/auth/google',{method:'POST',headers:{cookie:cfg.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify({credential:'valid',nonce})});
  const cookie=logged.headers.getSetCookie().find(x=>x.startsWith('wedding_session=')).split(';')[0];const {csrf}=await logged.json();const headers={cookie,'x-csrf-token':csrf,'content-type':'application/json'};
- let r=await request('/api/cards',{method:'POST',headers,body:JSON.stringify({title:'New',url:'https://example.com/',published:false})});assert.equal(r.status,201);const card=await r.json();assert.equal((await (await request('/api/cards')).json()).length,8);assert.equal((await (await request('/api/admin/cards',{headers:{cookie}})).json()).length,9);
+ let r=await request('/api/cards',{method:'POST',headers,body:JSON.stringify({title:'New',url:'https://example.com/',published:false})});assert.equal(r.status,201);const card=await r.json();assert.equal((await (await request('/api/cards')).json()).length,9);assert.equal((await (await request('/api/admin/cards',{headers:{cookie}})).json()).length,10);
  r=await request('/api/cards/'+card.id,{method:'PUT',headers,body:JSON.stringify({title:'Changed'})});assert.equal(r.status,200);assert.equal((await r.json()).url,card.url);assert.deepEqual(events.at(-1).payload,{title:'Changed'});assert.equal(events.at(-1).actor,d.ADMIN);assert.equal(events.at(-1).before.title,'New');
  const countBeforeNoop=events.length;assert.equal((await request('/api/cards/'+card.id,{method:'PUT',headers,body:'{}'})).status,200);assert.equal(events.length,countBeforeNoop);
  assert.equal((await request('/api/cards',{method:'POST',headers,body:JSON.stringify({title:'Duplicate',url:card.url})})).status,409);
  assert.equal((await request('/api/settings',{method:'POST',headers,body:JSON.stringify({SESSION_SECRET:'leak'})})).status,400);
  assert.equal((await request('/api/settings',{method:'POST',headers,body:JSON.stringify({brand:'New Brand'})})).status,200);assert.equal((await (await request('/api/settings')).json()).brand,'New Brand');
  assert.equal((await request('/api/cards/'+card.id,{method:'DELETE',headers})).status,200);assert.equal(events.at(-1).action,'delete');
+});
+test('reviews: built-ins are public, admin CRUD appends review events, hidden ones stay private',async t=>{
+ const d=require('../lib/domain');const events=d.seedEvents();let nonce;const store={configured:true,readEvents:async()=>structuredClone(events),appendEvent:async e=>events.push(e)};
+ const request=await serve(t,{store,verifyGoogle:async()=>({email:d.ADMIN,email_verified:true,nonce})});
+ let pub=await (await request('/api/reviews')).json();assert.deepEqual(pub.map(r=>r.id),['review-beau-kim','review-mai-jack','review-cherry-jame']);
+ assert.equal((await request('/api/admin/reviews')).status,401);assert.equal((await request('/api/reviews',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
+ const cfg=await request('/api/auth/config');nonce=(await cfg.json()).nonce;const logged=await request('/api/auth/google',{method:'POST',headers:{cookie:cfg.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify({credential:'valid',nonce})});
+ const cookie=logged.headers.getSetCookie().find(x=>x.startsWith('wedding_session=')).split(';')[0];const {csrf}=await logged.json();const headers={cookie,'x-csrf-token':csrf,'content-type':'application/json'};
+ assert.equal((await request('/api/reviews',{method:'POST',headers,body:JSON.stringify({name:'No image'})})).status,400);
+ assert.equal((await request('/api/reviews',{method:'POST',headers,body:JSON.stringify({name:'X',image:'https://evil.example/a.jpg'})})).status,400);
+ let r=await request('/api/reviews',{method:'POST',headers,body:JSON.stringify({name:'Mint & Meen',text:'สวยมาก',image:'/api/media/00000000-0000-4000-8000-000000000000',published:false,sort_order:4})});assert.equal(r.status,201);const review=await r.json();assert.equal(events.at(-1).action,'review-create');
+ assert.equal((await (await request('/api/reviews')).json()).length,3);assert.equal((await (await request('/api/admin/reviews',{headers:{cookie}})).json()).length,4);
+ r=await request('/api/reviews/'+review.id,{method:'PUT',headers,body:JSON.stringify({published:true})});assert.equal(r.status,200);assert.deepEqual(events.at(-1).payload,{published:true});assert.equal((await (await request('/api/reviews')).json()).length,4);
+ assert.equal((await request('/api/reviews/review-beau-kim',{method:'DELETE',headers})).status,200);assert.equal(events.at(-1).action,'review-delete');
+ pub=await (await request('/api/reviews')).json();assert.ok(!pub.some(x=>x.id==='review-beau-kim'));
+ assert.equal((await request('/api/cards/anniversary-dm7',{method:'PUT',headers,body:JSON.stringify({screenshots:['/assets/game-dm7-1.jpg']})})).status,200);
+ assert.equal((await request('/api/cards/anniversary-dm7',{method:'PUT',headers,body:JSON.stringify({screenshots:['javascript:alert(1)']})})).status,400);
 });
 test('raw media upload enforces signatures and size; public bytes returned without cookies',async t=>{
  const d=require('../lib/domain');let nonce;const rows=new Map();const events=[];const store={configured:true,readEvents:async()=>events,appendEvent:async e=>events.push(e),appendMedia:async m=>rows.set(m.id,m),readMedia:async id=>rows.get(id)};const request=await serve(t,{store,verifyGoogle:async()=>({email:d.ADMIN,email_verified:true,nonce})});const cfg=await request('/api/auth/config');nonce=(await cfg.json()).nonce;const logged=await request('/api/auth/google',{method:'POST',headers:{cookie:cfg.headers.get('set-cookie').split(';')[0],'content-type':'application/json'},body:JSON.stringify({credential:'valid',nonce})});const cookie=logged.headers.getSetCookie().find(x=>x.startsWith('wedding_session=')).split(';')[0];const {csrf}=await logged.json();const headers={cookie,'x-csrf-token':csrf,'content-type':'image/jpeg'};
