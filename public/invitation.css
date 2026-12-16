@@ -413,3 +413,30 @@
   .wedding-page .game-shot {width: 138px; border-radius: 16px}
   .wedding-page .game-card .view-badge {left: 18px}
 }
+/* Selling points and FAQ */
+.wedding-page .promise-chips {display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none}
+.wedding-page .promise-chips li {display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; font-size: 12.5px; line-height: 1.4; color: var(--text); background: var(--paper); border: 1px solid var(--line); border-radius: 999px}
+.wedding-page .promise-chips li::before {content: "✓"; font-weight: 700; color: var(--wine)}
+.wedding-page .promise-list {display: grid; gap: 14px; margin: 22px 0 28px; padding: 0; list-style: none}
+.wedding-page .promise-list li {position: relative; display: grid; gap: 3px; padding-left: 34px}
+.wedding-page .promise-list li::before {content: "✓"; position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 22px; height: 22px; font-size: 12px; font-weight: 700; color: var(--on-wine); background: var(--wine); border-radius: 50%}
+.wedding-page .promise-list strong {font-weight: 600; color: var(--text)}
+.wedding-page .promise-list span {font-size: 14px; line-height: 1.65; color: var(--muted)}
+.wedding-page .faq-section {padding-block: 70px; border-top: 1px solid var(--line)}
+.wedding-page .faq-heading {max-width: 620px; margin-bottom: 30px}
+.wedding-page .faq-heading p:last-child {color: var(--muted)}
+.wedding-page .faq-list {display: grid; gap: 12px; max-width: 860px}
+.wedding-page .faq-list details {background: var(--panel); border: 1px solid var(--line-soft); border-radius: 18px}
+.wedding-page .faq-list summary {position: relative; padding: 18px 56px 18px 22px; font-weight: 600; color: var(--text); cursor: pointer; list-style: none; border-radius: 18px}
+.wedding-page .faq-list summary::-webkit-details-marker {display: none}
+.wedding-page .faq-list summary::after {content: "+"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 300; line-height: 1; color: var(--wine); transition: transform .2s ease}
+.wedding-page .faq-list details[open] summary::after {transform: translateY(-50%) rotate(45deg)}
+.wedding-page .faq-list details p {margin: 0; padding: 0 22px 20px; line-height: 1.75; color: var(--muted)}
+@media (prefers-reduced-motion: reduce) {.wedding-page .faq-list summary::after {transition: none}}
+@media (max-width: 760px) {
+  .wedding-page .promise-chips li {font-size: 12px; padding: 5px 11px}
+  .wedding-page .faq-section {padding-block: 52px}
+  .wedding-page .faq-list summary {padding: 16px 48px 16px 18px}
+  .wedding-page .faq-list summary::after {right: 18px}
+  .wedding-page .faq-list details p {padding: 0 18px 18px}
+}

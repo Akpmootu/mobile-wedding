@@ -63,3 +63,4 @@ test('portfolio page order: work first, then games and reviews, then pricing',()
  for(const id of ['games-list','reviews-list','detail-shots','detail-contact','stat-works','stat-views','stat-reviews'])assert.match(html,new RegExp(`id="${id}"`));
  assert.match(html,/<a href="#games" data-i18n="nav.games">/);
 });
+test('admin reorder moves one card and ignores moves past either end',()=>{const {moveItem}=require('../public/admin.js');assert.deepEqual(moveItem(['a','b','c','d'],3,0),['d','a','b','c']);assert.deepEqual(moveItem(['a','b','c'],0,1),['b','a','c']);assert.deepEqual(moveItem(['a','b'],0,-1),['a','b']);assert.deepEqual(moveItem(['a','b'],1,2),['a','b']);const list=['a','b'];moveItem(list,0,1);assert.deepEqual(list,['a','b'],'the input is not changed');});
